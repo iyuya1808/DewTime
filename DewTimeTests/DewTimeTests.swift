@@ -69,6 +69,8 @@ struct DewTimeTests {
         defer { resetLocalTestState() }
 
         let store = AppDataStore(enableCloudSync: false)
+        // Isolate departure/persistence from unrelated achievement backfill.
+        store.profiles = [UserProfile(claimedAchievementRewardIds: Achievement.allCases.map(\.id))]
         store.aquariums = [Aquarium(totalDepartures: 5, bonusFeedStock: 1)]
 
         await store.recordDeparture(earnedDrop: true)
@@ -87,6 +89,8 @@ struct DewTimeTests {
         defer { resetLocalTestState() }
 
         let store = AppDataStore(enableCloudSync: false)
+        // Isolate departure/persistence from unrelated achievement backfill.
+        store.profiles = [UserProfile(claimedAchievementRewardIds: Achievement.allCases.map(\.id))]
         store.aquariums = [Aquarium(totalDepartures: 5, bonusFeedStock: 1)]
 
         await store.recordDeparture(earnedDrop: false)
@@ -208,6 +212,8 @@ struct DewTimeTests {
         defer { resetLocalTestState() }
 
         let store = AppDataStore(enableCloudSync: false)
+        // Isolate departure/persistence from unrelated achievement backfill.
+        store.profiles = [UserProfile(claimedAchievementRewardIds: Achievement.allCases.map(\.id))]
         store.aquariums = [Aquarium(totalDepartures: 12, bonusFeedStock: 3)]
         await store.saveAll()
 
@@ -220,8 +226,10 @@ struct DewTimeTests {
 
     @MainActor
     @Test func cloudSnapshotRoundTripsBonusFeedStock() async throws {
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let store = AppDataStore(enableCloudSync: false)
+        // Isolate departure/persistence from unrelated achievement backfill.
+        store.profiles = [UserProfile(claimedAchievementRewardIds: Achievement.allCases.map(\.id))]
         store.aquariums = [Aquarium(totalDepartures: 30, bonusFeedStock: 4)]
 
         let snapshot = store.makeCloudSnapshot(userId: userId)
@@ -238,6 +246,8 @@ struct DewTimeTests {
         defer { resetLocalTestState() }
 
         let store = AppDataStore(enableCloudSync: false)
+        // Isolate departure/persistence from unrelated achievement backfill.
+        store.profiles = [UserProfile(claimedAchievementRewardIds: Achievement.allCases.map(\.id))]
         store.aquariums = [Aquarium(totalDepartures: 2, bonusFeedStock: 0)]
         let target = Date.now.addingTimeInterval(600)
         let vm = TimerViewModel(targetDepartureTime: target)
@@ -460,7 +470,7 @@ struct DewTimeTests {
 
     @MainActor
     @Test func cloudSnapshotRoundTripsStoreModels() async throws {
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let store = AppDataStore(enableCloudSync: false)
         store.activeFishes = [
             ActiveFish(speciesId: FishSpecies.guppy.rawValue, name: FishSpecies.guppy.displayName)
@@ -496,7 +506,7 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let localStore = AppDataStore(enableCloudSync: false)
         localStore.aquariums = [Aquarium(totalDepartures: 3)]
         await localStore.saveAll()
@@ -513,19 +523,19 @@ struct DewTimeTests {
         #expect(syncingStore.aquariums.first?.totalDepartures == 3)
         #expect(cloud.savedSnapshots.last?.aquariums.first?.totalDepartures == 3)
         #expect(cloud.savedUserIds.last == userId)
-        #expect(UserDefaults.standard.string(forKey: "local_cloud_user_id") == userId.uuidString)
+        #expect(UserDefaults.standard.string(forKey: "local_cloud_user_id") == userId)
     }
 
     @MainActor
-    @Test func cloudUserChangeStillUploadsLocalCache() async throws {
+    @Test func cloudUserChangeNeverUploadsPreviousOwnersCache() async throws {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let previousUserId = UUID()
-        let nextUserId = UUID()
+        let previousUserId = UUID().uuidString.lowercased()
+        let nextUserId = UUID().uuidString.lowercased()
         let sharedFishId = UUID()
 
-        UserDefaults.standard.set(previousUserId.uuidString, forKey: "local_cloud_user_id")
+        UserDefaults.standard.set(previousUserId, forKey: "local_cloud_user_id")
 
         let localStore = AppDataStore(enableCloudSync: false)
         localStore.activeFishes = [
@@ -546,10 +556,9 @@ struct DewTimeTests {
 
         await syncingStore.load()
 
-        #expect(syncingStore.activeFishes.first?.id == sharedFishId)
-        #expect(cloud.savedSnapshots.last?.activeFishes.first?.id == sharedFishId)
-        #expect(cloud.savedSnapshots.last?.activeFishes.first?.userId == nextUserId)
-        #expect(UserDefaults.standard.string(forKey: "local_cloud_user_id") == nextUserId.uuidString)
+        #expect(syncingStore.activeFishes.isEmpty)
+        #expect(cloud.savedSnapshots.last?.activeFishes.isEmpty == true)
+        #expect(UserDefaults.standard.string(forKey: "local_cloud_user_id") == nextUserId)
     }
 
     @MainActor
@@ -557,10 +566,8 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
-        let localStore = AppDataStore(enableCloudSync: false)
-        localStore.aquariums = [Aquarium(totalDepartures: 1)]
-        await localStore.saveAll()
+        let userId = UUID().uuidString.lowercased()
+        UserDefaults.standard.set([["id": UUID().uuidString, "totalDepartures": 1, "bonusFeedStock": 0, "createdAt": Date()]], forKey: "local_aquariums")
 
         let cloudAquarium = CloudAquarium(
             id: UUID(),
@@ -590,7 +597,7 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
         let store = AppDataStore(
             cloudDataService: cloud,
@@ -613,7 +620,9 @@ struct DewTimeTests {
 
         await store.resetAquarium()
 
-        #expect(cloud.deletedAquariumUserIds == [userId])
+        #expect(cloud.deletedAquariumUserIds.isEmpty)
+        #expect(cloud.savedSnapshots.last?.activeFishes.isEmpty == true)
+        #expect(cloud.savedSnapshots.last?.profiles.first?.nickname == "残す")
         #expect(store.profiles.first?.nickname == "残す")
         #expect(store.activeFishes.isEmpty)
         #expect(store.collectedFishes.isEmpty)
@@ -626,7 +635,7 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
         let store = AppDataStore(
             cloudDataService: cloud,
@@ -638,7 +647,7 @@ struct DewTimeTests {
 
         await store.resetAll()
 
-        #expect(cloud.deletedAllUserIds == [userId])
+        #expect(cloud.deletedAllUserIds.isEmpty)
         #expect(store.aquariums.isEmpty)
         #expect(store.profiles.first?.nickname == "あなた")
         #expect(cloud.savedSnapshots.last?.aquariums.isEmpty == true)
@@ -650,7 +659,7 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
         cloud.purchases = [
             CloudPurchase(
@@ -679,7 +688,7 @@ struct DewTimeTests {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
-        let userId = UUID()
+        let userId = UUID().uuidString.lowercased()
         let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
         let store = AppDataStore(
             cloudDataService: cloud,
@@ -695,7 +704,68 @@ struct DewTimeTests {
         #expect(cloud.savedPurchases.first?.productId == "com.dewtime.support.tier2")
     }
 
+    @MainActor
+    @Test func failedSaveSurvivesRestartAndRetries() async throws {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        let uid = "firebase-string-uid"
+        let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
+        cloud.failSave = true
+        let store = AppDataStore(cloudDataService: cloud, enableCloudSync: true, cloudUserIdProvider: { uid })
+        store.aquariums = [Aquarium(totalDepartures: 42)]
+        await store.saveAll()
+        #expect(store.errorMessage != nil)
+        let restarted = AppDataStore(cloudDataService: cloud, enableCloudSync: true, cloudUserIdProvider: { uid })
+        await restarted.loadLocalCache()
+        #expect(restarted.aquariums.first?.totalDepartures == 42)
+        cloud.failSave = false
+        await restarted.syncFromCloud()
+        #expect(cloud.savedSnapshots.last?.aquariums.first?.totalDepartures == 42)
+    }
+
+    @MainActor
+    @Test func saveDuringSuspendedCommitDrainsLatestChanges() async throws {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
+        cloud.suspendNextSave = true
+        let store = AppDataStore(cloudDataService: cloud, enableCloudSync: true, cloudUserIdProvider: { "uid" })
+        store.aquariums = [Aquarium(totalDepartures: 1)]
+        let first = Task { await store.saveAll() }
+        while cloud.resumeSave == nil { await Task.yield() }
+        store.aquariums[0].totalDepartures = 2
+        await store.saveAll()
+        cloud.resumeSave?.resume(); cloud.resumeSave = nil
+        await first.value
+        #expect(cloud.savedSnapshots.map { $0.aquariums.first?.totalDepartures } == [1, 2])
+    }
+
+    @MainActor
+    @Test func switchingAccountsRestoresOwnersUnsyncedData() async throws {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        var uid = "owner-a"
+        let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
+        cloud.failSave = true
+        let store = AppDataStore(cloudDataService: cloud, enableCloudSync: true, cloudUserIdProvider: { uid })
+        await store.load()
+        store.profiles = [UserProfile(nickname: "Alice")]
+        store.aquariums = [Aquarium(totalDepartures: 9)]
+        await store.saveAll()
+        uid = "owner-b"
+        await store.load()
+        #expect(store.profiles.first?.nickname != "Alice")
+        #expect(store.aquariums.first?.totalDepartures != 9)
+        uid = "owner-a"
+        await store.load()
+        #expect(store.profiles.first?.nickname == "Alice")
+        #expect(store.aquariums.first?.totalDepartures == 9)
+        cloud.failSave = false
+        await store.syncFromCloud()
+        #expect(cloud.savedSnapshots.last?.profiles.first?.userId == "owner-a")
+    }
+
     private func resetLocalTestState() {
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("dewtime_account_cache_") {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
         [
             "dew.timer.scheduleId",
             "dew.timer.targetDepartureTime",
@@ -722,27 +792,35 @@ struct DewTimeTests {
 private final class FakeCloudDataService: CloudDataServicing {
     var snapshot: CloudSnapshot
     var savedSnapshots: [CloudSnapshot] = []
-    var savedUserIds: [UUID] = []
-    var deletedAquariumUserIds: [UUID] = []
-    var deletedAllUserIds: [UUID] = []
+    var savedUserIds: [String] = []
+    var deletedAquariumUserIds: [String] = []
+    var deletedAllUserIds: [String] = []
     var purchases: [CloudPurchase] = []
     var savedPurchases: [CloudPurchase] = []
+    var failSave = false
+    var suspendNextSave = false
+    var resumeSave: CheckedContinuation<Void, Never>?
 
     init(initialSnapshot: CloudSnapshot) {
         snapshot = initialSnapshot
     }
 
-    func loadAll(userId: UUID) async throws -> CloudSnapshot {
+    func loadAll(userId: String) async throws -> CloudSnapshot {
         snapshot
     }
 
-    func saveAll(snapshot: CloudSnapshot, userId: UUID) async throws {
+    func saveAll(snapshot: CloudSnapshot, userId: String) async throws {
+        if failSave { throw URLError(.notConnectedToInternet) }
+        if suspendNextSave {
+            suspendNextSave = false
+            await withCheckedContinuation { resumeSave = $0 }
+        }
         savedSnapshots.append(snapshot)
         savedUserIds.append(userId)
         self.snapshot = snapshot
     }
 
-    func deleteAquariumData(userId: UUID) async throws {
+    func deleteAquariumData(userId: String) async throws {
         deletedAquariumUserIds.append(userId)
         snapshot.activeFishes.removeAll()
         snapshot.collectedFishes.removeAll()
@@ -750,12 +828,12 @@ private final class FakeCloudDataService: CloudDataServicing {
         snapshot.aquariums.removeAll()
     }
 
-    func deleteAll(userId: UUID) async throws {
+    func deleteAll(userId: String) async throws {
         deletedAllUserIds.append(userId)
         snapshot = CloudSnapshot()
     }
 
-    func loadPurchases(userId: UUID) async throws -> [CloudPurchase] {
+    func loadPurchases(userId: String) async throws -> [CloudPurchase] {
         purchases
     }
 

@@ -1,6 +1,326 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "deletion.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントの削除を申請"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request account deletion"
+          }
+        }
+      }
+    },
+    "deletion.scope" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントとクラウドに保存した育成記録、プロフィールを旧サービスも含めて削除します。削除後は復元できません。端末内のデータやApp Storeの購入履歴は残ります。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account, cloud progress and profile will be permanently deleted from both current and previous services. Local data and App Store purchase history will remain."
+          }
+        }
+      }
+    },
+    "deletion.verify" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本人確認"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify your identity"
+          }
+        }
+      }
+    },
+    "deletion.guest" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末のゲストアカウントで申請します。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This request uses the guest account on this device."
+          }
+        }
+      }
+    },
+    "deletion.review" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請内容を確認"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review request"
+          }
+        }
+      }
+    },
+    "deletion.unavailable" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを確認できません。通信状態を確認して、画面を開き直してください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account unavailable. Check your connection and reopen this screen."
+          }
+        }
+      }
+    },
+    "deletion.password" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のパスワード"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current password"
+          }
+        }
+      }
+    },
+    "deletion.verifyError" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本人確認が完了しませんでした。同じアカウントでやり直してください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verification incomplete. Try again with the same account."
+          }
+        }
+      }
+    },
+    "deletion.confirm" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントの削除を申請しますか？"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request deletion of this account?"
+          }
+        }
+      }
+    },
+    "deletion.submit" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除を申請"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request deletion"
+          }
+        }
+      }
+    },
+    "deletion.submitError" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を確認できませんでした。本人確認からやり直してください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not confirm your request. Verify your identity and try again."
+          }
+        }
+      }
+    },
+    "deletion.received" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除申請を受け付けました"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletion requested"
+          }
+        }
+      }
+    },
+    "deletion.pending" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通常7日以内に対応します。この画面で処理状況を確認できます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests are normally processed within seven days. Check the status here."
+          }
+        }
+      }
+    },
+    "deletion.completed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントの削除が完了しました。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account has been deleted."
+          }
+        }
+      }
+    },
+    "deletion.deviceCompleted" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この端末から申請したアカウントの削除が完了しました。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An account deletion requested from this device has been completed."
+          }
+        }
+      }
+    },
+    "deletion.revoke" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple連携の解除に失敗しました。iPhoneの設定で「Appleでサインイン」からDewTimeを解除してください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not revoke Apple access. Remove DewTime from Sign in with Apple in iPhone Settings."
+          }
+        }
+      }
+    },
+    "deletion.refresh" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理状況を確認"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check status"
+          }
+        }
+      }
+    },
+    "deletion.statusError" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理状況を確認できませんでした。時間をおいて再度お試しください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not check status. Try again later."
+          }
+        }
+      }
+    },
+    "cloud.sync_failed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラウド同期に失敗しました。端末内のデータを保持しています。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud sync failed. Your data is kept on this device."
+          }
+        }
+      }
+    },
+    "cloud.save_failed" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端末に保存しました。クラウド同期を再試行します。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved on this device. Cloud sync will be retried."
+          }
+        }
+      }
+    },
     "/" : {
 
     },
@@ -72,13 +392,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No password needed. The safest way to start cloud sync in one tap."
+            "value" : "Use your Apple Account to sign in on another device."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "パスワード不要。最も安全で、1タップで瞬時にクラウド同期を開始できます。"
+            "value" : "Appleアカウントを使って、別の端末でもログインできます。"
           }
         }
       }
@@ -157,13 +477,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep your data in the cloud"
+            "value" : "Keep your progress"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大切なデータをクラウドへ"
+            "value" : "育成記録を引き継ぐ"
           }
         }
       }
@@ -174,13 +494,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloud sync setup"
+            "value" : "Account settings"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラウド保存の設定"
+            "value" : "アカウント設定"
           }
         }
       }
@@ -429,13 +749,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To change your nickname and avatar, enable cloud sync by creating an account."
+            "value" : "Create an account to change your nickname and avatar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ニックネームとアバターを変更するには、クラウド保存の有効化（アカウント登録）が必要です。"
+            "value" : "ニックネームとアバターの変更にはアカウント登録が必要です。"
           }
         }
       }
@@ -480,13 +800,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in and enable cloud sync"
+            "value" : "Sign in"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログインしてクラウド保存を開始"
+            "value" : "ログイン"
           }
         }
       }
@@ -531,13 +851,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signing out stops cloud sync. Continue? (A new anonymous account will be created so you can keep using the app.)"
+            "value" : "After signing out, new progress syncs under a new guest account. Sign in again to access your current records. Sign out?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サインアウトするとクラウドとのデータ同期が停止します。よろしいですか？（サインアウト後は新しい匿名アカウントが作成され、引き続きアプリをご利用いただけます）"
+            "value" : "サインアウトすると、新しいゲストとしてクラウドに保存されます。今の記録に戻るには再ログインが必要です。サインアウトしますか？"
           }
         }
       }
@@ -565,13 +885,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign up and enable cloud sync"
+            "value" : "Create account"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登録してクラウド保存を開始"
+            "value" : "アカウントを登録"
           }
         }
       }
@@ -6144,13 +6464,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data is stored on this device only. Create an account for cloud sync and profile editing."
+            "value" : "Your progress syncs to the cloud even as a guest. Link an account to keep access when changing devices."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "データはこの端末にのみ保存されています。アカウント登録でクラウド保存とプロフィール編集が使えます。"
+            "value" : "ゲストでも育成記録はクラウドに保存されます。機種変更に備えてアカウントを連携しましょう。"
           }
         }
       }
@@ -6178,13 +6498,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Local only"
+            "value" : "Guest"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ローカルのみ"
+            "value" : "ゲスト"
           }
         }
       }

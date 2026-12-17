@@ -14,15 +14,20 @@ enum CloudDataError: LocalizedError {
 
 @MainActor
 protocol CloudDataServicing {
-    func loadAll(userId: UUID) async throws -> CloudSnapshot
-    func saveAll(snapshot: CloudSnapshot, userId: UUID) async throws
-    func deleteAquariumData(userId: UUID) async throws
-    func deleteAll(userId: UUID) async throws
-    func loadPurchases(userId: UUID) async throws -> [CloudPurchase]
+    func loadAll(userId: String) async throws -> CloudSnapshot
+    func saveAll(snapshot: CloudSnapshot, userId: String) async throws
+    func deleteAquariumData(userId: String) async throws
+    func deleteAll(userId: String) async throws
+    func didApplyLoadedSnapshot(userId: String)
+    func loadPurchases(userId: String) async throws -> [CloudPurchase]
     func savePurchase(_ purchase: CloudPurchase) async throws
 }
 
-struct CloudSnapshot: Equatable {
+extension CloudDataServicing {
+    func didApplyLoadedSnapshot(userId: String) {}
+}
+
+struct CloudSnapshot: Codable, Equatable {
     var activeFishes: [CloudActiveFish]
     var collectedFishes: [CloudCollectedFish]
     var careRecords: [CloudCareRecord]
@@ -54,7 +59,7 @@ struct CloudSnapshot: Equatable {
 
 struct CloudActiveFish: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var speciesId: String
     var name: String
     var startedAt: Date
@@ -80,7 +85,7 @@ struct CloudActiveFish: Codable, Equatable, Identifiable {
 
 struct CloudCollectedFish: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var name: String
     var speciesId: String
     var recordedAt: Date
@@ -104,7 +109,7 @@ struct CloudCollectedFish: Codable, Equatable, Identifiable {
 
 struct CloudCareRecord: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var speciesId: String
     var recordedAt: Date
     var departuresAfter: Int
@@ -130,7 +135,7 @@ struct CloudCareRecord: Codable, Equatable, Identifiable {
 
 struct CloudAquarium: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var totalDepartures: Int
     var bonusFeedStock: Int
     var createdAt: Date
@@ -148,7 +153,7 @@ struct CloudAquarium: Codable, Equatable, Identifiable {
 
 struct CloudProfile: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var nickname: String
     var avatarEmoji: String
     var claimedAchievementRewardIds: [String]
@@ -167,7 +172,7 @@ struct CloudProfile: Codable, Equatable, Identifiable {
 
     init(
         id: UUID,
-        userId: UUID,
+        userId: String,
         nickname: String,
         avatarEmoji: String,
         claimedAchievementRewardIds: [String] = [],
@@ -186,7 +191,7 @@ struct CloudProfile: Codable, Equatable, Identifiable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
-        userId = try container.decode(UUID.self, forKey: .userId)
+        userId = try container.decode(String.self, forKey: .userId)
         nickname = try container.decode(String.self, forKey: .nickname)
         avatarEmoji = try container.decode(String.self, forKey: .avatarEmoji)
         claimedAchievementRewardIds = try container.decodeIfPresent([String].self, forKey: .claimedAchievementRewardIds) ?? []
@@ -197,7 +202,7 @@ struct CloudProfile: Codable, Equatable, Identifiable {
 
 struct CloudPurchase: Codable, Equatable, Identifiable {
     var id: UUID
-    var userId: UUID
+    var userId: String
     var productId: String
     var originalTransactionId: String
     var purchasedAt: Date
@@ -223,7 +228,7 @@ final class SupabaseDataService: CloudDataServicing {
         self.client = client
     }
 
-    func loadAll(userId: UUID) async throws -> CloudSnapshot {
+    func loadAll(userId: String) async throws -> CloudSnapshot {
         let activeFishes: [CloudActiveFish] = try await select("active_fishes", userId: userId)
         let collectedFishes: [CloudCollectedFish] = try await select("collected_fishes", userId: userId)
         let careRecords: [CloudCareRecord] = try await select("fish_care_records", userId: userId)
@@ -239,23 +244,19 @@ final class SupabaseDataService: CloudDataServicing {
         )
     }
 
-    func saveAll(snapshot: CloudSnapshot, userId: UUID) async throws {
-        try await deleteAll(userId: userId)
-        try await upsert("active_fishes", values: snapshot.activeFishes)
-        try await upsert("collected_fishes", values: snapshot.collectedFishes)
-        try await upsert("fish_care_records", values: snapshot.careRecords)
-        try await upsert("aquariums", values: snapshot.aquariums)
-        try await upsert("user_profiles", values: snapshot.profiles)
+    func saveAll(snapshot: CloudSnapshot, userId: String) async throws {
+        // A server transaction rolls back all five tables on any failure.
+        try await client.rpc("save_cloud_snapshot", params: ["snapshot": snapshot]).execute()
     }
 
-    func deleteAquariumData(userId: UUID) async throws {
+    func deleteAquariumData(userId: String) async throws {
         try await delete("fish_care_records", userId: userId)
         try await delete("collected_fishes", userId: userId)
         try await delete("active_fishes", userId: userId)
         try await delete("aquariums", userId: userId)
     }
 
-    func deleteAll(userId: UUID) async throws {
+    func deleteAll(userId: String) async throws {
         try await delete("fish_care_records", userId: userId)
         try await delete("collected_fishes", userId: userId)
         try await delete("active_fishes", userId: userId)
@@ -263,15 +264,16 @@ final class SupabaseDataService: CloudDataServicing {
         try await delete("user_profiles", userId: userId)
     }
 
-    func loadPurchases(userId: UUID) async throws -> [CloudPurchase] {
+    func loadPurchases(userId: String) async throws -> [CloudPurchase] {
         try await select("user_purchases", userId: userId)
     }
 
     func savePurchase(_ purchase: CloudPurchase) async throws {
-        try await upsert("user_purchases", values: [purchase])
+        try await client.from("user_purchases")
+            .upsert(purchase, onConflict: "original_transaction_id", ignoreDuplicates: true).execute()
     }
 
-    private func select<T: Decodable>(_ table: String, userId: UUID) async throws -> [T] {
+    private func select<T: Decodable>(_ table: String, userId: String) async throws -> [T] {
         try await client
             .from(table)
             .select()
@@ -288,7 +290,7 @@ final class SupabaseDataService: CloudDataServicing {
             .execute()
     }
 
-    private func delete(_ table: String, userId: UUID) async throws {
+    private func delete(_ table: String, userId: String) async throws {
         try await client
             .from(table)
             .delete()

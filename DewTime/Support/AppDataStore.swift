@@ -27,20 +27,65 @@ final class AppDataStore {
     var errorMessage: String?
 
     private var isFeedGachaInFlight = false
+    private var localRevision = 0
+    private var hasPendingChanges = false
+    private var activeAccountId: String?
+    private var pendingPurchases: [CloudPurchase] = []
+    private struct AccountCache: Codable {
+        var snapshot: CloudSnapshot
+        var pending: Bool
+        var supported: Bool
+        var purchases: [CloudPurchase]
+    }
+    private func accountCacheKey(_ id: String?) -> String {
+        "dewtime_account_cache_" + Data((id ?? "unclaimed").utf8).base64EncodedString()
+    }
+    private func persistAccountCache() throws {
+        let cache = AccountCache(snapshot: makeCloudSnapshot(userId: activeAccountId ?? "unclaimed"),
+                                 pending: hasPendingChanges, supported: isDeveloperSupported,
+                                 purchases: pendingPurchases)
+        UserDefaults.standard.set(try JSONEncoder().encode(cache), forKey: accountCacheKey(activeAccountId))
+    }
+    private func restoreAccountCache(_ id: String?) throws -> Bool {
+        guard let data = UserDefaults.standard.data(forKey: accountCacheKey(id)) else { return false }
+        let cache = try JSONDecoder().decode(AccountCache.self, from: data)
+        applyCloudSnapshot(cache.snapshot)
+        hasPendingChanges = cache.pending
+        isDeveloperSupported = cache.supported
+        pendingPurchases = cache.purchases
+        return true
+    }
+    private func activateAccount(_ userId: String) throws {
+        guard activeAccountId != userId else { return }
+        if activeAccountId != nil {
+            try persistAccountCache()
+            activeFishes = []; collectedFishes = []; careRecords = []; aquariums = []; profiles = []
+            pendingPurchases = []; isDeveloperSupported = false; hasPendingChanges = false
+            _ = try restoreAccountCache(userId)
+        }
+        // Only the never-associated first-install cache may be adopted by a new account.
+        if activeAccountId == nil {
+            for i in pendingPurchases.indices { pendingPurchases[i].userId = userId }
+        }
+        activeAccountId = userId
+        UserDefaults.standard.set(userId, forKey: cloudUserIdDefaultsKey)
+        localRevision += 1
+        try persistAccountCache()
+    }
     private let schemaVersion = 1
     private let cloudUserIdDefaultsKey = "local_cloud_user_id"
     private let cloudDataService: CloudDataServicing?
     private let enableCloudSync: Bool
-    private let cloudUserIdProvider: () async throws -> UUID
+    private let cloudUserIdProvider: () async throws -> String
 
     init(
         cloudDataService: CloudDataServicing? = nil,
         enableCloudSync: Bool? = nil,
-        cloudUserIdProvider: @escaping () async throws -> UUID = {
+        cloudUserIdProvider: @escaping () async throws -> String = {
             try await AuthService.shared.ensureAuthenticatedUserId()
         }
     ) {
-        self.cloudDataService = cloudDataService ?? SupabaseDataService.shared
+        self.cloudDataService = cloudDataService ?? CloudBackendConfiguration.dataService
         self.enableCloudSync = enableCloudSync ?? !AppDataStore.isRunningTests
         self.cloudUserIdProvider = cloudUserIdProvider
     }
@@ -57,109 +102,111 @@ final class AppDataStore {
         defer { isLoading = false }
 
         do {
-            try loadFromLocal()
+            if activeAccountId == nil { activeAccountId = storedCloudUserId() }
+            if try !restoreAccountCache(activeAccountId) { try loadFromLocal() }
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? "ローカルデータの読み込みに失敗しました"
             print("[DewTime] Local load failed: \(error)")
         }
     }
 
-    /// クラウドから最新データを取得してローカルへ反映する。
+    /// Keeps dirty local changes until a complete cloud commit succeeds.
     func syncFromCloud() async {
-        guard enableCloudSync, let cloudDataService else { return }
-        guard !isCloudSyncing else { return }
+        guard enableCloudSync, let cloudDataService, !isCloudSyncing, !isSaving else { return }
         isCloudSyncing = true
         errorMessage = nil
-        defer { isCloudSyncing = false }
-
         do {
             let userId = try await cloudUserIdProvider()
-            noteCloudUserChangeIfNeeded(currentUserId: userId)
-
-            if let purchases = try? await cloudDataService.loadPurchases(userId: userId) {
-                self.isDeveloperSupported = !purchases.isEmpty
-            } else {
-                self.isDeveloperSupported = false
-            }
-
+            try activateAccount(userId)
+            let revision = localRevision
             let snapshot = try await cloudDataService.loadAll(userId: userId)
-            if snapshot.isEmpty {
-                try saveToLocal()
-                try await cloudDataService.saveAll(
-                    snapshot: makeCloudSnapshot(userId: userId),
-                    userId: userId
-                )
-                markCloudUserSynced(userId)
-            } else {
-                applyCloudSnapshot(snapshot)
-                try saveToLocal()
-                markCloudUserSynced(userId)
+            guard activeAccountId == userId else { isCloudSyncing = false; return }
+            if !hasPendingChanges && revision == localRevision {
+                if snapshot.isEmpty {
+                    hasPendingChanges = true
+                    cloudDataService.didApplyLoadedSnapshot(userId: userId)
+                    try persistAccountCache()
+                } else {
+                    applyCloudSnapshot(snapshot)
+                    cloudDataService.didApplyLoadedSnapshot(userId: userId)
+                    try saveToLocal()
+                    try persistAccountCache()
+                }
+            }
+            if let purchases = try? await cloudDataService.loadPurchases(userId: userId), activeAccountId == userId {
+                isDeveloperSupported = !purchases.isEmpty || !pendingPurchases.isEmpty || isDeveloperSupported
             }
         } catch {
-            errorMessage = "クラウド同期に失敗しました。端末内のデータを表示しています。"
-            print("[DewTime] Cloud sync failed: \(error)")
+            errorMessage = L10n.Cloud.syncFailed
         }
+        isCloudSyncing = false
+        if hasPendingChanges || !pendingPurchases.isEmpty { await flushPendingChanges() }
     }
 
     func load() async {
         await loadLocalCache()
+        // Login/logout must isolate the visible cache even while a previous account save is waiting.
+        if enableCloudSync, let userId = try? await cloudUserIdProvider() {
+            do { try activateAccount(userId) }
+            catch { errorMessage = L10n.Cloud.syncFailed; return }
+        }
         await syncFromCloud()
     }
 
     func saveAll() async {
-        guard !isSaving else { return }
-        isSaving = true
-        errorMessage = nil
-        defer { isSaving = false }
-
+        localRevision += 1
+        hasPendingChanges = true
         do {
             try saveToLocal()
-            if enableCloudSync, let cloudDataService {
-                let userId = try await cloudUserIdProvider()
-                noteCloudUserChangeIfNeeded(currentUserId: userId)
-                try await cloudDataService.saveAll(
-                    snapshot: makeCloudSnapshot(userId: userId),
-                    userId: userId
-                )
-                markCloudUserSynced(userId)
+            try persistAccountCache()
+        } catch {
+            errorMessage = L10n.Cloud.saveFailed
+            return
+        }
+        await flushPendingChanges()
+    }
+
+    /// Subsequent saves during a network wait persist immediately and are drained in order.
+    private func flushPendingChanges() async {
+        guard enableCloudSync, let cloudDataService, !isSaving, !isCloudSyncing else { return }
+        isSaving = true
+        let startingAccount = activeAccountId
+        defer {
+            isSaving = false
+            if startingAccount != nil && activeAccountId != startingAccount { Task { await self.syncFromCloud() } }
+        }
+        errorMessage = nil
+        do {
+            let userId = try await cloudUserIdProvider()
+            try activateAccount(userId)
+            while hasPendingChanges && activeAccountId == userId {
+                let revision = localRevision
+                let snapshot = makeCloudSnapshot(userId: userId)
+                try await cloudDataService.saveAll(snapshot: snapshot, userId: userId)
+                guard activeAccountId == userId else { return }
+                if revision == localRevision { hasPendingChanges = false }
+                try persistAccountCache()
+            }
+            while let purchase = pendingPurchases.first, activeAccountId == userId {
+                try await cloudDataService.savePurchase(purchase)
+                guard activeAccountId == userId else { return }
+                pendingPurchases.removeAll { $0.id == purchase.id }
+                try persistAccountCache()
             }
         } catch {
-            errorMessage = "データの保存に失敗しました"
-            print("[DewTime] Save failed: \(error)")
+            errorMessage = L10n.Cloud.saveFailed
         }
     }
 
     func resetAquarium() async {
-        activeFishes.removeAll()
-        collectedFishes.removeAll()
-        careRecords.removeAll()
-        aquariums.removeAll()
-        if enableCloudSync, let cloudDataService, let userId = await currentCloudUserId() {
-            do {
-                try await cloudDataService.deleteAquariumData(userId: userId)
-            } catch {
-                errorMessage = "クラウド上の水槽データ初期化に失敗しました"
-                print("[DewTime] Cloud aquarium reset failed: \(error)")
-            }
-        }
+        activeFishes.removeAll(); collectedFishes.removeAll(); careRecords.removeAll(); aquariums.removeAll()
         await saveAll()
     }
 
     func resetAll() async {
-        activeFishes.removeAll()
-        collectedFishes.removeAll()
-        careRecords.removeAll()
-        aquariums.removeAll()
-        profiles.removeAll()
-        isDeveloperSupported = false
-        if enableCloudSync, let cloudDataService, let userId = await currentCloudUserId() {
-            do {
-                try await cloudDataService.deleteAll(userId: userId)
-            } catch {
-                errorMessage = "クラウド上の全データ初期化に失敗しました"
-                print("[DewTime] Cloud reset failed: \(error)")
-            }
-        }
+        activeFishes.removeAll(); collectedFishes.removeAll(); careRecords.removeAll()
+        aquariums.removeAll(); profiles.removeAll()
+        // StoreKit support remains an entitlement even after resetting app data.
         await saveAll()
     }
 
@@ -339,7 +386,7 @@ final class AppDataStore {
 
     // MARK: - Cloud Snapshot Mapping
 
-    func makeCloudSnapshot(userId: UUID, now: Date = .now) -> CloudSnapshot {
+    func makeCloudSnapshot(userId: String, now: Date = .now) -> CloudSnapshot {
         CloudSnapshot(
             activeFishes: activeFishes.map { fish in
                 CloudActiveFish(
@@ -352,7 +399,7 @@ final class AppDataStore {
                     departures: fish.departures,
                     isCompleted: fish.isCompleted,
                     createdAt: fish.startedAt,
-                    updatedAt: fish.lastWateredAt ?? now
+                    updatedAt: fish.lastWateredAt ?? fish.startedAt
                 )
             },
             collectedFishes: collectedFishes.map { fish in
@@ -400,7 +447,7 @@ final class AppDataStore {
                     avatarEmoji: profile.avatarEmoji,
                     claimedAchievementRewardIds: profile.claimedAchievementRewardIds,
                     createdAt: profile.createdAt,
-                    updatedAt: now
+                    updatedAt: profile.createdAt
                 )
             }
         )
@@ -518,6 +565,7 @@ final class AppDataStore {
     private func saveToLocal() throws {
         syncAchievementFeedRewards()
         let defaults = UserDefaults.standard
+        guard activeAccountId == nil else { return }
         defaults.set(isDeveloperSupported, forKey: "local_is_developer_supported")
         defaults.removeObject(forKey: "local_schedules")
         defaults.removeObject(forKey: "local_routine_items")
@@ -532,24 +580,14 @@ final class AppDataStore {
     // MARK: - Developer Support
 
     func updateDeveloperSupportStatus(productId: String, originalTransactionId: String, purchasedAt: Date = .now) async {
-        self.isDeveloperSupported = true
-        try? saveToLocal()
-
-        if enableCloudSync, let cloudDataService, let userId = await currentCloudUserId() {
-            let purchase = CloudPurchase(
-                id: UUID(),
-                userId: userId,
-                productId: productId,
-                originalTransactionId: originalTransactionId,
-                purchasedAt: purchasedAt,
-                createdAt: .now
-            )
-            do {
-                try await cloudDataService.savePurchase(purchase)
-            } catch {
-                print("[DewTime] Failed to sync developer support purchase to cloud: \(error)")
-            }
+        isDeveloperSupported = true
+        let userId = activeAccountId ?? "unclaimed"
+        if !pendingPurchases.contains(where: { $0.originalTransactionId == originalTransactionId }) {
+            pendingPurchases.append(CloudPurchase(id: UUID(), userId: userId, productId: productId,
+                                                 originalTransactionId: originalTransactionId,
+                                                 purchasedAt: purchasedAt, createdAt: .now))
         }
+        await saveAll()
     }
 
     // MARK: - Encoders
@@ -715,7 +753,7 @@ final class AppDataStore {
         return nil
     }
 
-    private func currentCloudUserId() async -> UUID? {
+    private func currentCloudUserId() async -> String? {
         do {
             return try await cloudUserIdProvider()
         } catch {
@@ -724,18 +762,9 @@ final class AppDataStore {
         }
     }
 
-    private func storedCloudUserId() -> UUID? {
+    private func storedCloudUserId() -> String? {
         guard let raw = UserDefaults.standard.string(forKey: cloudUserIdDefaultsKey) else { return nil }
-        return UUID(uuidString: raw)
-    }
-
-    private func noteCloudUserChangeIfNeeded(currentUserId: UUID) {
-        guard let previousUserId = storedCloudUserId(), previousUserId != currentUserId else { return }
-        print("[DewTime] Cloud user changed: \(previousUserId) → \(currentUserId)")
-    }
-
-    private func markCloudUserSynced(_ userId: UUID) {
-        UserDefaults.standard.set(userId.uuidString, forKey: cloudUserIdDefaultsKey)
+        return UUID(uuidString: raw)?.uuidString.lowercased() ?? raw
     }
 
     private static var isRunningTests: Bool {

@@ -64,3 +64,14 @@ presentation_script.md
 presentation-pdf/
 scripts/export-presentation-pdf.mjs
 
+
+# Private migration backups and local credentials
+.private-backups/
+node_modules/
+.firebase/
+*-debug.log
+firepit-log.txt
+functions/.env*
+functions/lib/
+DewTime/GoogleService-Info.plist
+docs/screenshots/

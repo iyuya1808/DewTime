@@ -1,4 +1,5 @@
 import SwiftUI
+import AuthenticationServices
 
 struct DataManagementView: View {
     @Environment(AppDataStore.self) private var store
@@ -100,6 +101,22 @@ struct DataManagementView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                if CloudBackendConfiguration.usesFirebase {
+                    if AuthService.shared.deletionStates.values.contains(true) {
+                        Text(L10n.Deletion.deviceCompleted).font(.subheadline)
+                    }
+                    NavigationLink {
+                        DeletionRequestView(uid: AuthService.shared.currentUser?.id ?? "")
+                    } label: {
+                        HStack {
+                            Text(L10n.Deletion.title)
+                            Spacer()
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .foregroundStyle(.red)
+                    }
+                }
             }
             .padding(.horizontal)
             .padding(.top, 12)
@@ -170,4 +187,116 @@ struct DataManagementView: View {
         DataManagementView()
     }
     .environment(AppDataStore())
+}
+
+private struct DeletionRequestView: View {
+    @State private var uid: String
+    @State private var password = ""
+    @State private var nonce = ""
+    @State private var busy = false
+    @State private var confirmation = false
+    @State private var error: String?
+    @State private var authorizationCode: String?
+    @State private var revokeFailed = false
+    @Environment(\.colorScheme) private var scheme
+    private let auth = AuthService.shared
+
+    init(uid: String) {
+        // 画面を開いた時点の本人に限定し、処理途中のアカウント切替を拒否する。
+        _uid = State(initialValue: uid)
+    }
+
+    var body: some View {
+        Form {
+            if let receipt = auth.deletionReceipt(for: uid) {
+                Section(L10n.Deletion.received) {
+                    Text(auth.deletionStates[uid] == true ? L10n.Deletion.completed : L10n.Deletion.pending)
+                    if revokeFailed { Text(L10n.Deletion.revoke) }
+                    Button(L10n.Deletion.refresh) {
+                        busy = true
+                        error = nil
+                        Task {
+                            defer { busy = false }
+                            do { try await auth.refreshDeletion(uid, receipt: receipt) }
+                            catch { self.error = L10n.Deletion.statusError }
+                        }
+                    }.disabled(busy)
+                    if let error { Text(error).foregroundStyle(.red) }
+                }
+            } else {
+                Section { Text(L10n.Deletion.scope) }
+                Section(L10n.Deletion.verify) {
+                    switch auth.deletionProof(for: uid) {
+                    case .apple:
+                        SignInWithAppleButton(.continue) { request in
+                            nonce = auth.generateNonceString()
+                            request.nonce = auth.sha256(nonce)
+                        } onCompletion: { result in
+                            guard case .success(let authorization) = result,
+                                  let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                                  let data = credential.identityToken,
+                                  let token = String(data: data, encoding: .utf8) else {
+                                error = L10n.Deletion.verifyError
+                                return
+                            }
+                            guard let code = credential.authorizationCode,
+                                  let value = String(data: code, encoding: .utf8) else {
+                                error = L10n.Deletion.verifyError
+                                return
+                            }
+                            authorizationCode = value
+                            verify(token: token)
+                        }
+                        .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+                        .frame(height: 48)
+                    case let .password(email):
+                        Text(email)
+                        SecureField(L10n.Deletion.password, text: $password).textContentType(.password)
+                        Button(L10n.Deletion.verify) { verify() }.disabled(password.isEmpty)
+                    case .guest:
+                        Text(L10n.Deletion.guest)
+                        Button(L10n.Deletion.review) { verify() }
+                    case nil:
+                        Text(L10n.Deletion.unavailable)
+                    }
+                }
+                .disabled(busy)
+                if busy { ProgressView() }
+                if let error { Text(error).foregroundStyle(.red) }
+            }
+        }
+        .navigationTitle(L10n.Deletion.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(L10n.Deletion.confirm, isPresented: $confirmation) {
+            Button(L10n.Common.cancel, role: .cancel) { authorizationCode = nil }
+            Button(L10n.Deletion.submit, role: .destructive) {
+                busy = true
+                Task {
+                    defer { busy = false }
+                    defer { authorizationCode = nil }
+                    do {
+                        _ = try await auth.requestAccountDeletion(for: uid)
+                        if let code = authorizationCode {
+                            do { try await auth.revokeAppleAccess(code) }
+                            catch { revokeFailed = true }
+                        }
+                    }
+                    catch { self.error = L10n.Deletion.submitError }
+                }
+            }
+        } message: { Text(L10n.Deletion.scope) }
+    }
+
+    private func verify(token: String = "") {
+        guard !busy else { return }
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false; password = ""; nonce = "" }
+            do {
+                try await auth.verifyDeletionOwner(uid, password: password, appleToken: token, nonce: nonce)
+                confirmation = true
+            } catch { self.error = L10n.Deletion.verifyError }
+        }
+    }
 }

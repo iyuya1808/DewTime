@@ -59,13 +59,13 @@ struct AccountRegistrationView: View {
                     .padding(.horizontal)
                 
                 // 境界線（美しいグラデーションのラインとテキスト）
-                orSeparator
-                    .padding(.horizontal, 32)
-                
-                // 3. サブアクション：メールアドレスフォーム (折りたたみ式プレミアムアコーディオン)
-                emailRegistrationAccordion
-                    .padding(.horizontal)
-                
+                #if DEBUG
+                if !ProcessInfo.processInfo.arguments.contains("--firebase-device-qa") {
+                    emailOptions
+                }
+                #else
+                emailOptions
+                #endif
                 if let errorMessage = authService.errorMessage {
                     errorCard(message: errorMessage)
                         .padding(.horizontal)
@@ -100,6 +100,11 @@ struct AccountRegistrationView: View {
     
     // MARK: - Views
     
+    @ViewBuilder private var emailOptions: some View {
+        orSeparator.padding(.horizontal, 32)
+        emailRegistrationAccordion.padding(.horizontal)
+    }
+
     private var headerSection: some View {
         VStack(spacing: 16) {
             // クラウドアイコンにグラデーションを適用

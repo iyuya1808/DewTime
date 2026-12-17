@@ -90,9 +90,9 @@ enum L10n {
     static var language: String { tr("settings.language", default: "言語") }
     static var languageFooter: String { tr("settings.language.footer", default: "アプリの表示言語を変更します。") }
     static var account: String { tr("settings.account", default: "アカウント") }
-    static var accountLocalOnly: String { tr("settings.account.local_only", default: "ローカルのみ") }
+    static var accountLocalOnly: String { tr("settings.account.local_only", default: "ゲスト") }
     static var accountCloudEnabled: String { tr("settings.account.cloud_enabled", default: "クラウド保存: 有効") }
-    static var accountAnonymousBanner: String { tr("settings.account.anonymous_banner", default: "データはこの端末にのみ保存されています。アカウント登録でクラウド保存とプロフィール編集が使えます。") }
+    static var accountAnonymousBanner: String { tr("settings.account.anonymous_banner", default: "ゲストでも育成記録はクラウドに保存されます。機種変更に備えてアカウントを連携しましょう。") }
     static var accountRegister: String { tr("settings.account.register", default: "アカウント登録する") }
     static var notificationsAndHaptics: String { tr("settings.notifications_and_haptics", default: "通知と触覚") }
     static var notificationsCaption: String { tr("settings.notifications.caption", default: "出発時刻のお知らせと操作時の振動") }
@@ -209,12 +209,12 @@ enum L10n {
   // MARK: - Account Registration
 
   enum Account {
-    static var cloudSetupTitle: String { tr("account.cloud_setup_title", default: "クラウド保存の設定") }
-    static var cloudHeaderTitle: String { tr("account.cloud_header_title", default: "大切なデータをクラウドへ") }
+    static var cloudSetupTitle: String { tr("account.cloud_setup_title", default: "アカウント設定") }
+    static var cloudHeaderTitle: String { tr("account.cloud_header_title", default: "育成記録を引き継ぐ") }
     static var cloudHeaderMessage: String { tr("account.cloud_header_message", default: "アカウントを連携すると、毎朝の水やりデータや水槽・図鑑の記録を安全に保存し、機種変更時にも引き継ぐことができます。") }
     static var appleLink: String { tr("account.apple_link", default: "Apple IDで連携") }
     static var recommended: String { tr("account.recommended", default: "推奨") }
-    static var appleLinkDetail: String { tr("account.apple_link_detail", default: "パスワード不要。最も安全で、1タップで瞬時にクラウド同期を開始できます。") }
+    static var appleLinkDetail: String { tr("account.apple_link_detail", default: "Appleアカウントを使って、別の端末でもログインできます。") }
     static var appleSignInFailed: String { tr("account.apple_sign_in_failed", default: "Appleサインインに失敗しました。設定やネットワーク状況を確認してください。") }
     static var orSeparator: String { tr("account.or_separator", default: "または") }
     static var useEmail: String { tr("account.use_email", default: "メールアドレスを使用する") }
@@ -223,8 +223,8 @@ enum L10n {
     static var passwordConfirm: String { tr("account.password_confirm", default: "パスワードの確認") }
     static var signUpTab: String { tr("account.sign_up_tab", default: "新規作成") }
     static var signInTab: String { tr("account.sign_in_tab", default: "ログイン") }
-    static var signUpButton: String { tr("account.sign_up_button", default: "登録してクラウド保存を開始") }
-    static var signInButton: String { tr("account.sign_in_button", default: "ログインしてクラウド保存を開始") }
+    static var signUpButton: String { tr("account.sign_up_button", default: "アカウントを登録") }
+    static var signInButton: String { tr("account.sign_in_button", default: "ログイン") }
     static var linkComplete: String { tr("account.link_complete", default: "連携完了") }
     static var linkCompleteApple: String { tr("account.link_complete_apple", default: "Apple IDとの連携が完了しました！これで大事な育成データを安全にバックアップ・同期できます。") }
     static var accountCreated: String { tr("account.created", default: "アカウント作成完了") }
@@ -233,7 +233,7 @@ enum L10n {
     static var loginCompleteMessage: String { tr("account.login_complete_message", default: "ログインに成功し、クラウドのデータ同期が有効になりました。") }
     static var title: String { tr("account.title", default: "アカウント") }
     static var profileLocked: String { tr("account.profile_locked", default: "プロフィール編集が制限されています") }
-    static var profileLockedDetail: String { tr("account.profile_locked_detail", default: "ニックネームとアバターを変更するには、クラウド保存の有効化（アカウント登録）が必要です。") }
+    static var profileLockedDetail: String { tr("account.profile_locked_detail", default: "ニックネームとアバターの変更にはアカウント登録が必要です。") }
     static var registerToEdit: String { tr("account.register_to_edit", default: "アカウント登録して編集する") }
     static var nickname: String { tr("account.nickname", default: "ニックネーム") }
     static var nicknamePlaceholder: String { tr("account.nickname_placeholder", default: "例: みずやり名人") }
@@ -242,7 +242,7 @@ enum L10n {
     static var accountLinked: String { tr("account.linked", default: "アカウント連携済み") }
     static var signOut: String { tr("account.sign_out", default: "サインアウト") }
     static var signOutTitle: String { tr("account.sign_out_title", default: "サインアウト") }
-    static var signOutMessage: String { tr("account.sign_out_message", default: "サインアウトするとクラウドとのデータ同期が停止します。よろしいですか？（サインアウト後は新しい匿名アカウントが作成され、引き続きアプリをご利用いただけます）") }
+    static var signOutMessage: String { tr("account.sign_out_message", default: "サインアウトすると、新しいゲストとしてクラウドに保存されます。今の記録に戻るには再ログインが必要です。サインアウトしますか？") }
   }
 
   // MARK: - Support Developer
@@ -301,6 +301,8 @@ enum L10n {
   // MARK: - Cloud
 
   enum Cloud {
+    static var syncFailed: String { tr("cloud.sync_failed", default: "クラウド同期に失敗しました。端末内のデータを保持しています。") }
+    static var saveFailed: String { tr("cloud.save_failed", default: "端末に保存しました。クラウド同期を再試行します。") }
     static var unauthenticated: String { tr("cloud.unauthenticated", default: "ログイン状態を確認できませんでした") }
   }
 
@@ -471,4 +473,27 @@ enum TutorialStepKind: CaseIterable {
   case aquariumGacha
   case collection
   case profileRecords
+}
+
+extension L10n {
+  enum Deletion {
+    static var title: String { tr("deletion.title", default: "アカウントの削除を申請") }
+    static var scope: String { tr("deletion.scope", default: "このアカウントとクラウドに保存した育成記録、プロフィールを旧サービスも含めて削除します。削除後は復元できません。端末内のデータやApp Storeの購入履歴は残ります。") }
+    static var verify: String { tr("deletion.verify", default: "本人確認") }
+    static var guest: String { tr("deletion.guest", default: "この端末のゲストアカウントで申請します。") }
+    static var review: String { tr("deletion.review", default: "申請内容を確認") }
+    static var unavailable: String { tr("deletion.unavailable", default: "アカウントを確認できません。通信状態を確認して、画面を開き直してください。") }
+    static var password: String { tr("deletion.password", default: "現在のパスワード") }
+    static var verifyError: String { tr("deletion.verifyError", default: "本人確認が完了しませんでした。同じアカウントでやり直してください。") }
+    static var confirm: String { tr("deletion.confirm", default: "アカウントの削除を申請しますか？") }
+    static var submit: String { tr("deletion.submit", default: "削除を申請") }
+    static var submitError: String { tr("deletion.submitError", default: "受付を確認できませんでした。本人確認からやり直してください。") }
+    static var received: String { tr("deletion.received", default: "削除申請を受け付けました") }
+    static var pending: String { tr("deletion.pending", default: "通常7日以内に対応します。この画面で処理状況を確認できます。") }
+    static var completed: String { tr("deletion.completed", default: "アカウントの削除が完了しました。") }
+    static var deviceCompleted: String { tr("deletion.deviceCompleted", default: "この端末から申請したアカウントの削除が完了しました。") }
+    static var revoke: String { tr("deletion.revoke", default: "Apple連携の解除に失敗しました。iPhoneの設定で「Appleでサインイン」からDewTimeを解除してください。") }
+    static var refresh: String { tr("deletion.refresh", default: "処理状況を確認") }
+    static var statusError: String { tr("deletion.statusError", default: "処理状況を確認できませんでした。時間をおいて再度お試しください。") }
+  }
 }
