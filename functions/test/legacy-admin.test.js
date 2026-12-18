@@ -20,7 +20,9 @@ test('erases through the auth admin API then the SQL function, tolerating a miss
 test('uses a bearer token for JWT keys and rejects bad ids and failures',async()=>{
   const {calls,fetcher}=fake(()=>({status:500}));
   const admin=legacyAdmin('eyJ.jwt.key',fetcher);
-  await assert.rejects(admin.eraseUser('not-a-uuid'),/Invalid/);
+  await admin.eraseUser('FirebaseNativeUid0123456789ab');
+  await admin.verifyErased('FirebaseNativeUid0123456789ab');
+  assert.equal(calls.length,0,'accounts created on Firebase never touch Supabase');
   await assert.rejects(admin.eraseUser(uid),/500/);
   assert.equal(calls[0].headers.Authorization,'Bearer eyJ.jwt.key');
   assert.throws(()=>legacyAdmin(''),/missing/);

@@ -55,6 +55,14 @@ test('due requests are erased on both services; recent ones wait; failures stay 
   // Unrelated account is never touched.
   assert.ok((await db.doc(`users/${ids.other}`).get()).exists);
   await auth.getUser(ids.other);
+  // An account created on Firebase (non-UUID id) is erased with the real legacy client making no calls.
+  const {legacyAdmin}=await import('../src/legacy-admin.js');
+  const native=(await auth.createUser({})).uid;
+  await db.doc(`users/${native}`).set({revision:1});
+  await request(native,old);
+  const noNetwork=legacyAdmin('sb_secret_test',async()=>{throw new Error('network used');});
+  assert.deepEqual(await processDueDeletions(db,auth,noNetwork,log,async()=>{}),{processed:1,failed:0});
+  assert.equal((await db.doc(`accountDeletionRequests/${native}`).get()).get('status'),'completed');
   // Nothing due: no wait, no work.
   assert.deepEqual(await processDueDeletions(db,auth,legacy,log,async()=>{throw new Error('should not wait');}),{processed:0,failed:0});
 });

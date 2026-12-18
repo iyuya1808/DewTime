@@ -1,6 +1,8 @@
 // Server-only access to the legacy Supabase project, used solely to erase accounts that asked for deletion.
 const base='https://iysdxlrogxpeveqlpzus.supabase.co';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// Only migrated accounts keep their Supabase UUID; accounts created on Firebase have no legacy data.
+export const isLegacyId=uid=>uuid.test(uid);
 
 export function legacyAdmin(key,fetcher=fetch){
   if(typeof key!=='string'||!key.length)throw new Error('Legacy admin key is missing');
@@ -17,13 +19,14 @@ export function legacyAdmin(key,fetcher=fetch){
   };
   return {
     async eraseUser(uid){
-      if(!uuid.test(uid))throw new Error('Invalid legacy user id');
+      if(!isLegacyId(uid))return;
       // The auth admin API also ends sessions; the SQL function then removes anything left.
       const removed=await call(`/auth/v1/admin/users/${uid}`,{method:'DELETE'});
       if(!removed.ok&&removed.status!==404)throw new Error(`Legacy auth deletion failed (${removed.status})`);
       await erase(uid);
     },
     async verifyErased(uid){
+      if(!isLegacyId(uid))return;
       const left=await erase(uid);
       const remaining=Object.entries(left??{}).filter(([,count])=>count!==0).map(([table])=>table);
       if(!left||!('auth_users' in left)||remaining.length)throw new Error(`Legacy data remains: ${remaining.join(',')||'unknown'}`);
