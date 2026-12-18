@@ -1,4 +1,7 @@
-import {verifyDeletionIdentity,queueDeletion,requireActiveAccount} from './deletion.js';
+import {verifyDeletionIdentity,queueDeletion,requireActiveAccount,processDueDeletions} from './deletion.js';
+import {legacyAdmin} from './legacy-admin.js';
+import {defineSecret} from 'firebase-functions/params';
+import * as logger from 'firebase-functions/logger';
 import {initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
@@ -26,6 +29,12 @@ export const requestAccountDeletion = onCall(options,async request=>{
   const user=await getAuth().getUser(uid);
   const provider=verifyDeletionIdentity(request.auth,user);
   return queueDeletion(db,uid,provider);
+});
+const legacyAdminKey=defineSecret('LEGACY_SUPABASE_ADMIN_KEY');
+// Daily: erase accounts whose deletion was requested at least an hour ago. Failures are logged as errors and retried.
+export const processAccountDeletions = onSchedule({...options,schedule:'every day 04:00',timeZone:'Asia/Tokyo',
+  timeoutSeconds:540,secrets:[legacyAdminKey],retryCount:0},async()=>{
+  await processDueDeletions(db,getAuth(),legacyAdmin(legacyAdminKey.value()),logger);
 });
 // A high-entropy receipt remains usable after Firebase Authentication has been erased.
 export const getAccountDeletionStatus = onCall(options,async request=>{
