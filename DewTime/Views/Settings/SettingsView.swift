@@ -325,6 +325,28 @@ struct SettingsView: View {
                         )
                     }
                     .buttonStyle(.plain)
+
+                    Divider()
+
+                    Link(destination: URL(string: "https://app.technophere.com/dewtime/terms/")!) {
+                        SettingsNavigationRow(
+                            title: L10n.Settings.terms,
+                            systemImage: "doc.text.fill",
+                            iconTint: .gray
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    Divider()
+
+                    Link(destination: URL(string: "https://app.technophere.com/dewtime/privacy/")!) {
+                        SettingsNavigationRow(
+                            title: L10n.Settings.privacyPolicy,
+                            systemImage: "hand.raised.fill",
+                            iconTint: .gray
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }

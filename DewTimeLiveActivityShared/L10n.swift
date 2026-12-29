@@ -117,6 +117,8 @@ enum L10n {
     static var other: String { tr("settings.other", default: "その他") }
     static var dataManagement: String { tr("settings.data_management", default: "データ管理") }
     static var dataManagementSubtitle: String { tr("settings.data_management.subtitle", default: "保存状態の確認やデータの初期化") }
+    static var terms: String { tr("settings.terms", default: "利用規約") }
+    static var privacyPolicy: String { tr("settings.privacy_policy", default: "プライバシーポリシー") }
     static var supportDeveloper: String { tr("settings.support_developer", default: "開発者を応援") }
     static var supportDeveloperSubtitle: String { tr("settings.support_developer.subtitle", default: "アプリの開発をサポートする") }
 
