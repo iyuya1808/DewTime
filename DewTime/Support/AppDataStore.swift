@@ -38,9 +38,11 @@ final class AppDataStore {
         var purchases: [CloudPurchase]
     }
     private func accountCacheKey(_ id: String?) -> String {
-        "dewtime_account_cache_" + Data((id ?? "unclaimed").utf8).base64EncodedString()
+        if id == nil, storedCloudUserId() != nil { return "dewtime_account_cache_signedOut" }
+        return "dewtime_account_cache_" + Data((id ?? "unclaimed").utf8).base64EncodedString()
     }
     private func persistAccountCache() throws {
+        if activeAccountId == nil, storedCloudUserId() != nil, !enableCloudSync { return }
         let cache = AccountCache(snapshot: makeCloudSnapshot(userId: activeAccountId ?? "unclaimed"),
                                  pending: hasPendingChanges, supported: isDeveloperSupported,
                                  purchases: pendingPurchases)
@@ -55,39 +57,76 @@ final class AppDataStore {
         pendingPurchases = cache.purchases
         return true
     }
-    private func activateAccount(_ userId: String) throws {
-        guard activeAccountId != userId else { return }
-        if activeAccountId != nil {
-            try persistAccountCache()
-            activeFishes = []; collectedFishes = []; careRecords = []; aquariums = []; profiles = []
-            pendingPurchases = []; isDeveloperSupported = false; hasPendingChanges = false
-            _ = try restoreAccountCache(userId)
+    /// A signed-out device may still have pending saves. Keep them under their
+    /// owner's key, but never expose them through the next anonymous session.
+    func detachAccount(signedOutUserId: String? = nil) {
+        // Sign-out can precede the very first successful cloud load.
+        if activeAccountId == nil, storedCloudUserId() == nil, let signedOutUserId {
+            activeAccountId = signedOutUserId
+            UserDefaults.standard.set(signedOutUserId, forKey: cloudUserIdDefaultsKey)
+            for i in pendingPurchases.indices { pendingPurchases[i].userId = signedOutUserId }
         }
-        // Only the never-associated first-install cache may be adopted by a new account.
-        if activeAccountId == nil {
+        if activeAccountId != nil { try? persistAccountCache() }
+        activeAccountId = nil
+        activeFishes = []; collectedFishes = []; careRecords = []; aquariums = []; profiles = []
+        pendingPurchases = []; isDeveloperSupported = false; hasPendingChanges = false
+        localRevision += 1
+    }
+
+    private func activateAccount(_ userId: String) throws {
+        if let localSessionId, localSessionId() != userId { throw CloudDataError.unauthenticated }
+        guard activeAccountId != userId else { return }
+        if activeAccountId != nil || storedCloudUserId() != nil {
+            detachAccount()
+            // Migrate a pre-account-cache installation without displaying the old owner.
+            if let owner = storedCloudUserId(),
+               UserDefaults.standard.data(forKey: accountCacheKey(owner)) == nil {
+                let legacy = AppDataStore(enableCloudSync: false)
+                legacy.activeAccountId = owner
+                try legacy.loadFromLocal()
+                try legacy.persistAccountCache()
+            }
+            // Offline work after logout belongs only to a fresh anonymous session.
+            if try !restoreAccountCache(userId),
+               isAnonymousSession(),
+               try restoreAccountCache(nil) {
+                for i in pendingPurchases.indices { pendingPurchases[i].userId = userId }
+            }
+        } else {
+            // Only the never-associated first-install cache may be adopted.
             for i in pendingPurchases.indices { pendingPurchases[i].userId = userId }
         }
         activeAccountId = userId
         UserDefaults.standard.set(userId, forKey: cloudUserIdDefaultsKey)
         localRevision += 1
         try persistAccountCache()
+        UserDefaults.standard.removeObject(forKey: accountCacheKey(nil))
     }
     private let schemaVersion = 1
     private let cloudUserIdDefaultsKey = "local_cloud_user_id"
     private let cloudDataService: CloudDataServicing?
     private let enableCloudSync: Bool
+    private let isAnonymousSession: () -> Bool
+    private let localSessionId: (() -> String?)?
     private let cloudUserIdProvider: () async throws -> String
 
     init(
         cloudDataService: CloudDataServicing? = nil,
         enableCloudSync: Bool? = nil,
-        cloudUserIdProvider: @escaping () async throws -> String = {
-            try await AuthService.shared.ensureAuthenticatedUserId()
-        }
+        isAnonymousSession: (() -> Bool)? = nil,
+        cloudUserIdProvider: (() async throws -> String)? = nil
     ) {
         self.cloudDataService = cloudDataService ?? CloudBackendConfiguration.dataService
         self.enableCloudSync = enableCloudSync ?? !AppDataStore.isRunningTests
-        self.cloudUserIdProvider = cloudUserIdProvider
+        self.cloudUserIdProvider = cloudUserIdProvider ?? { try await AuthService.shared.ensureAuthenticatedUserId() }
+        self.isAnonymousSession = isAnonymousSession ?? {
+            cloudUserIdProvider == nil && AuthService.shared.isLocalAnonymousSession
+        }
+        if cloudUserIdProvider == nil {
+            self.localSessionId = { AuthService.shared.localSessionId }
+        } else {
+            self.localSessionId = nil
+        }
     }
 
     var isConfigured: Bool {
@@ -102,11 +141,22 @@ final class AppDataStore {
         defer { isLoading = false }
 
         do {
-            if activeAccountId == nil { activeAccountId = storedCloudUserId() }
-            if try !restoreAccountCache(activeAccountId) { try loadFromLocal() }
+            if enableCloudSync, storedCloudUserId() != nil {
+                let uid: String?
+                if let localSessionId { uid = localSessionId() }
+                else { uid = try? await cloudUserIdProvider() }
+                guard let uid else {
+                    detachAccount()
+                    _ = try restoreAccountCache(nil)
+                    return
+                }
+                try activateAccount(uid)
+            } else {
+                if activeAccountId == nil { activeAccountId = storedCloudUserId() }
+                if try !restoreAccountCache(activeAccountId) { try loadFromLocal() }
+            }
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? "ローカルデータの読み込みに失敗しました"
-            print("[DewTime] Local load failed: \(error)")
         }
     }
 
@@ -565,7 +615,7 @@ final class AppDataStore {
     private func saveToLocal() throws {
         syncAchievementFeedRewards()
         let defaults = UserDefaults.standard
-        guard activeAccountId == nil else { return }
+        guard activeAccountId == nil, storedCloudUserId() == nil else { return }
         defaults.set(isDeveloperSupported, forKey: "local_is_developer_supported")
         defaults.removeObject(forKey: "local_schedules")
         defaults.removeObject(forKey: "local_routine_items")
@@ -757,7 +807,6 @@ final class AppDataStore {
         do {
             return try await cloudUserIdProvider()
         } catch {
-            print("[DewTime] Auth lookup failed: \(error)")
             return nil
         }
     }

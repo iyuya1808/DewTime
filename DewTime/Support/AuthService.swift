@@ -29,6 +29,20 @@ final class AuthService {
     var errorMessage: String?
     
     private let supabase = SupabaseManager.shared.client
+    private var signingOut = false
+    var isLocalAnonymousSession: Bool {
+        if CloudBackendConfiguration.usesFirebase { return Auth.auth().currentUser?.isAnonymous == true }
+        return supabase.auth.currentSession?.user.isAnonymous == true
+    }
+    var localSessionId: String? {
+        if signingOut { return nil }
+        if CloudBackendConfiguration.usesFirebase {
+            if let uid = Auth.auth().currentUser?.uid { return uid }
+            guard CloudBackendConfiguration.canUseLegacyAuthentication,
+                  !UserDefaults.standard.bool(forKey: "dewtime_did_sign_out") else { return nil }
+        }
+        return supabase.auth.currentSession?.user.id.uuidString.lowercased()
+    }
     private var authenticationTask: Task<AuthenticatedUser, Error>?
 
     private(set) var deletionStates = [String: Bool]()
@@ -68,16 +82,15 @@ final class AuthService {
             let session = try await supabase.auth.signInAnonymously()
             self.currentUser = AuthenticatedUser(session.user)
             self.isAnonymous = true
-            print("Logged in anonymously: \(session.user.id)")
         } catch {
             self.errorMessage = L10n.Auth.anonymousSignInFailed(error.localizedDescription)
-            print("Anonymous sign-in error: \(error)")
         }
         isProcessing = false
     }
 
     /// クラウドデータ同期前に、既存セッションまたは匿名ログイン済みユーザーを確保する。
     func ensureAuthenticated() async throws -> AuthenticatedUser {
+        guard !signingOut else { throw CloudDataError.unauthenticated }
         if CloudBackendConfiguration.usesFirebase {
             if let user = Auth.auth().currentUser {
                 let mapped = AuthenticatedUser(user)
@@ -131,10 +144,8 @@ final class AuthService {
             let attributes = UserAttributes(email: email, password: password)
             _ = try await supabase.auth.update(user: attributes)
             
-            print("Successfully upgraded to permanent account")
         } catch {
             self.errorMessage = L10n.Auth.signUpFailed(error.localizedDescription)
-            print("Account upgrade error: \(error)")
         }
         isProcessing = false
     }
@@ -160,10 +171,8 @@ final class AuthService {
             let session = try await supabase.auth.signIn(email: email, password: password)
             self.currentUser = AuthenticatedUser(session.user)
             self.isAnonymous = false
-            print("Successfully signed in with email: \(session.user.id)")
         } catch {
             self.errorMessage = L10n.Auth.signInFailed(error.localizedDescription)
-            print("Email sign-in error: \(error)")
         }
         isProcessing = false
     }
@@ -212,19 +221,23 @@ final class AuthService {
             let session = try await supabase.auth.signInWithIdToken(credentials: credentials)
             self.currentUser = AuthenticatedUser(session.user)
             self.isAnonymous = false
-            print("Successfully signed in with Apple: \(session.user.id)")
         } catch {
             self.errorMessage = L10n.Auth.appleSignInFailed(error.localizedDescription)
-            print("Apple sign-in error: \(error)")
         }
         isProcessing = false
     }
     
     /// ④ アカウントからサインアウトし、新しい匿名アカウントを作成する
-    func signOut() async {
+    func signOut(onSignedOut: () -> Void = {}) async {
+        guard !isProcessing, !signingOut else { return }
+        signingOut = true
+        defer { signingOut = false }
         if CloudBackendConfiguration.usesFirebase {
             await runFirebaseAction {
                 try Auth.auth().signOut()
+                UserDefaults.standard.set(true, forKey: "dewtime_did_sign_out")
+                self.currentUser = nil
+                onSignedOut()
                 if CloudBackendConfiguration.canUseLegacyAuthentication, self.supabase.auth.currentSession != nil {
                     do { try await self.supabase.auth.signOut(scope: .local) }
                     catch {
@@ -243,13 +256,13 @@ final class AuthService {
         
         do {
             try await supabase.auth.signOut()
+            currentUser = nil
+            onSignedOut()
             let session = try await supabase.auth.signInAnonymously()
             self.currentUser = AuthenticatedUser(session.user)
             self.isAnonymous = true
-            print("Successfully signed out and re-authenticated anonymously")
         } catch {
             self.errorMessage = L10n.Auth.signOutFailed(error.localizedDescription)
-            print("Sign out error: \(error)")
         }
         isProcessing = false
     }
@@ -273,7 +286,7 @@ final class AuthService {
             currentUser = mapped; isAnonymous = mapped.isAnonymous
             return mapped
         }
-        if CloudBackendConfiguration.canUseLegacyAuthentication, supabase.auth.currentSession != nil {
+        if CloudBackendConfiguration.canUseLegacyAuthentication, !UserDefaults.standard.bool(forKey: "dewtime_did_sign_out"), supabase.auth.currentSession != nil {
             // Refresh, rather than minting a new user when a legacy session expires.
             let session = try await supabase.auth.session
             try await migrateLegacySession(session)
@@ -409,11 +422,9 @@ final class AuthService {
             let session = try await supabase.auth.signInAnonymously()
             self.currentUser = AuthenticatedUser(session.user)
             self.isAnonymous = true
-            print("Logged in anonymously: \(session.user.id)")
             return AuthenticatedUser(session.user)
         } catch {
             self.errorMessage = L10n.Auth.anonymousSignInFailed(error.localizedDescription)
-            print("Anonymous sign-in error: \(error)")
             throw error
         }
     }

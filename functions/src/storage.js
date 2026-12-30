@@ -21,6 +21,9 @@ export async function writeSnapshot(db, uid, snapshot, expectedRevision, request
   const generationId = `${requestId}-${hash}`;
   const generation = user.collection('snapshots').doc(generationId);
   const receipt = user.collection('commits').doc(requestId);
+  // Read the head first so a concurrent commit observed here is visible to the
+  // retry checks below. The final transaction still decides who can publish.
+  const currentRevision = (await user.get()).get('revision') ?? 0;
   const committed = await receipt.get();
   if (committed.exists) {
     if (committed.get('hash') !== hash) throw new Error('Request ID reused for different data');
@@ -30,7 +33,9 @@ export async function writeSnapshot(db, uid, snapshot, expectedRevision, request
   if (existing.exists) {
     if (existing.get('hash') !== hash) throw new Error('Request ID reused for different data');
     if (existing.get('status') === 'committed') return {revision:existing.get('revision')};
-  } else {
+  }
+  if (currentRevision !== expectedRevision) throw new RevisionConflict('Cloud data changed on another device');
+  if (!existing.exists) {
     try { await generation.create({hash,status:'staging',createdAt:new Date(),source}); }
     catch (error) { if (error.code !== 6) throw error; }
   }

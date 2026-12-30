@@ -16,7 +16,14 @@ test('complete generations, idempotency, conflicts and failed staging preserve p
  await assert.rejects(writeSnapshot(broken,uid,snapshot(2),1,'failed'));
  assert.equal((await readSnapshot(db,uid)).revision,1);
  await writeSnapshot(db,uid,snapshot(3),1,'next');
+ assert.equal((await writeSnapshot(db,uid,snapshot(1),0,'first')).revision,1);
  await assert.rejects(writeSnapshot(db,uid,snapshot(9),1,'stale'),RevisionConflict);
+ const stale=db.doc(`users/${uid}/snapshots/stale-${digest(snapshot(9))}`);
+ assert.equal((await stale.get()).exists,false);
+ assert.equal((await stale.collection('rows').get()).empty,true);
+ // A failed staging attempt must not resume writing rows after the head advances.
+ await assert.rejects(writeSnapshot(db,uid,snapshot(2),1,'failed'),RevisionConflict);
+ assert.equal((await db.collection(`users/${uid}/snapshots/failed-${digest(snapshot(2))}/rows`).get()).empty,true);
  assert.equal((await readSnapshot(db,uid)).snapshot.aquariums[0].total_departures,3);
  await assert.rejects(writeSnapshot(db,uid,snapshot(7),2,'first'));
  assert.equal((await readSnapshot(db,uid)).snapshot.aquariums[0].total_departures,3);

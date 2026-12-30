@@ -351,11 +351,14 @@ struct ProfileEditView: View {
 
     private func performSignOut() {
         Task {
-            await authService.signOut()
-            if authService.errorMessage == nil {
-                await store.load()
+            let owner = authService.localSessionId
+            await authService.signOut {
+                store.detachAccount(signedOutUserId: owner)
+                nickname = ""
+                avatarEmoji = "🐟"
                 dismiss()
             }
+            if authService.errorMessage == nil { await store.load() }
         }
     }
 }

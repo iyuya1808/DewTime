@@ -12,7 +12,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validateRow(row, uid, extra) {
   const schema = {id:'uuid',user_id:'owner',created_at:'number',updated_at:'number',...extra};
   if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid row');
-  for (const key of Object.keys(row)) if (!(key in schema)) throw new Error('Unexpected field');
+  for (const key of Object.keys(row)) if (!Object.hasOwn(schema,key)) throw new Error('Unexpected field');
   for (const [key, type] of Object.entries(schema)) {
     const value = row[key];
     const valid = type === 'optional' ? value == null || typeof value === 'number' && Number.isFinite(value)
@@ -46,10 +46,7 @@ export function validateSnapshot(input, uid) {
 }
 export function validatePurchase(row, uid) {
   const result = validateRow({...row, updated_at:row.created_at}, uid, {product_id:'string',original_transaction_id:'string',purchased_at:'number'});
-  if (!['com.technophere.DewTime.tip.snack','com.technophere.DewTime.tip.coffee','com.technophere.DewTime.tip.pizza'].includes(result.product_id)) {
-    // Actual product identifiers are checked by the client StoreKit transaction; no paid capability is granted by this record.
-    if (!result.product_id.startsWith('com.technophere.')) throw new Error('Invalid product');
-  }
+  if (!result.original_transaction_id.trim() || !result.product_id.trim()) throw new Error('Invalid purchase');
   delete result.updated_at; return result;
 }
 const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;

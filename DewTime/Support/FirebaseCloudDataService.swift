@@ -1,6 +1,7 @@
 import Foundation
 import CryptoKit
 import FirebaseCore
+import FirebaseAppCheck
 import FirebaseAuth
 import FirebaseFunctions
 
@@ -39,6 +40,9 @@ enum CloudBackendConfiguration {
             Functions.functions(region: "asia-northeast1").useEmulator(withHost: "127.0.0.1", port: 5001)
             return
         }
+        #endif
+        #if !targetEnvironment(simulator) && !DEBUG
+        AppCheck.setAppCheckProviderFactory(AppAttestProviderFactory())
         #endif
         FirebaseApp.configure()
     }

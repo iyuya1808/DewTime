@@ -17,3 +17,13 @@ test('legacy import scopes rows and converts dates',()=>{
  const b={aquariums:[{...row,created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z'}]};
  assert.equal(legacySnapshot(b,uid).aquariums[0].created_at,1767225600);assert.equal(legacySnapshot(b,'other').aquariums.length,0);
 });
+
+test('rejects inherited field names and invalid purchase identifiers',()=>{
+ const snapshot=emptySnapshot();
+ snapshot.aquariums=[{...row,constructor:'extra'}];
+ assert.throws(()=>validateSnapshot(snapshot,uid));
+ const purchase={id:row.id,user_id:uid,created_at:1,purchased_at:1,original_transaction_id:'123',product_id:'legacy'};
+ assert.deepEqual(validatePurchase(purchase,uid),purchase);
+ assert.throws(()=>validatePurchase({...purchase,original_transaction_id:' '},uid));
+ assert.throws(()=>validatePurchase(purchase,'other'));
+});

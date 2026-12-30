@@ -217,7 +217,7 @@ struct AccountRegistrationView: View {
                                 }
                             }
                         case .failure(let error):
-                            print("Apple Auth Failed: \(error.localizedDescription)")
+                            print("Apple authentication failed")
                             if let authError = error as? ASAuthorizationError, authError.code == .canceled {
                                 // ユーザーがキャンセルした場合は何もしない
                             } else {

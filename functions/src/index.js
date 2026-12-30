@@ -50,7 +50,7 @@ export const loadCloudSnapshot = onCall(options, async request => readSnapshot(d
 export const saveCloudSnapshot = onCall(options, async request => {
   const uid = await uidOf(request);
   const {expectedRevision,requestId} = request.data ?? {};
-  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || !/^[a-zA-Z0-9-]{1,128}$/.test(requestId ?? '')) {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || typeof requestId !== 'string' || !/^[a-zA-Z0-9-]{1,128}$/.test(requestId ?? '')) {
     throw new HttpsError('invalid-argument','Invalid commit');
   }
   const snapshot = validation(() => validateSnapshot(request.data.snapshot,uid));
@@ -67,9 +67,14 @@ export const loadCloudPurchases = onCall(options, async request => {
 export const saveCloudPurchase = onCall(options, async request => {
   const uid = await uidOf(request);
   const purchase = validation(() => validatePurchase(request.data?.purchase,uid));
-  // Tip records are informational; they must never unlock paid content without server receipt verification.
+  // StoreKit completes tips locally. Acknowledge retries of existing records only.
+  // Never turn unsigned client data into a purchase, even with App Check.
   const ref = db.doc(`users/${uid}/purchases/${digest(purchase.original_transaction_id)}`);
-  await db.runTransaction(async tx => { if (!(await tx.get(ref)).exists) tx.create(ref,{value:purchase}); });
+  const existing = (await ref.get()).get('value');
+  if (existing?.user_id !== uid || existing.original_transaction_id !== purchase.original_transaction_id ||
+      existing.product_id !== purchase.product_id) {
+    throw new HttpsError('failed-precondition','No matching purchase on file');
+  }
   return {saved:true};
 });
 export const exchangeLegacySession = onCall(options, async request => {

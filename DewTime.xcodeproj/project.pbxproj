@@ -18,6 +18,7 @@
 		578BAA81ED126F420BBADB0E /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = BA18E3D79F78AD422AF58123 /* FirebaseFunctions */; };
 		64A251C064C74A26BEA3A883 /* DewTimerActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22149E933C2E42FD9FF5B1EE /* DewTimerActivityAttributes.swift */; };
 		6E7C1FD2E0D55B259F7BE733 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7969E8C3FCF3010AC0CF8891 /* FirebaseCore */; };
+		AC2129000000000000000002 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = AC2129000000000000000001 /* FirebaseAppCheck */; };
 		82C472792D7848309A157468 /* SharedTimerWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F85B266C9145BF99EE85B0 /* SharedTimerWidgetState.swift */; };
 		A1A1A1A10000000100000001 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1B1B10000000100000001 /* AppLanguage.swift */; };
 		A1A1A1A10000000100000002 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B1B1B10000000100000001 /* AppLanguage.swift */; };
@@ -144,6 +145,7 @@
 			files = (
 				FAF70BFD2FD12740009352F6 /* Supabase in Frameworks */,
 				6E7C1FD2E0D55B259F7BE733 /* FirebaseCore in Frameworks */,
+				AC2129000000000000000002 /* FirebaseAppCheck in Frameworks */,
 				23312E3D36C2D0D3B7F5969A /* FirebaseAuth in Frameworks */,
 				576CA97922D829C1F4107B81 /* FirebaseFirestore in Frameworks */,
 				578BAA81ED126F420BBADB0E /* FirebaseFunctions in Frameworks */,
@@ -261,6 +263,7 @@
 			packageProductDependencies = (
 				FAF70BFC2FD12740009352F6 /* Supabase */,
 				7969E8C3FCF3010AC0CF8891 /* FirebaseCore */,
+				AC2129000000000000000001 /* FirebaseAppCheck */,
 				7360F1C039CAD76603C674C6 /* FirebaseAuth */,
 				4E86A3C6E999259D56E4B060 /* FirebaseFirestore */,
 				BA18E3D79F78AD422AF58123 /* FirebaseFunctions */,
@@ -912,6 +915,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E2D5E645D7F4360FE37A8A8B /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
+		};
+		AC2129000000000000000001 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E2D5E645D7F4360FE37A8A8B;
+			productName = FirebaseAppCheck;
 		};
 		7969E8C3FCF3010AC0CF8891 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;

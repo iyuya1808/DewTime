@@ -649,7 +649,7 @@ struct DewTimeTests {
 
         #expect(cloud.deletedAllUserIds.isEmpty)
         #expect(store.aquariums.isEmpty)
-        #expect(store.profiles.first?.nickname == "あなた")
+        #expect(store.profiles.first?.nickname == L10n.Profile.defaultNickname)
         #expect(cloud.savedSnapshots.last?.aquariums.isEmpty == true)
         #expect(cloud.savedSnapshots.last?.profiles.count == 1)
     }
@@ -760,6 +760,71 @@ struct DewTimeTests {
         cloud.failSave = false
         await store.syncFromCloud()
         #expect(cloud.savedSnapshots.last?.profiles.first?.userId == "owner-a")
+    }
+
+    @Test func signOutWithoutNetworkKeepsPendingDataPrivateUntilOwnerReturns() async throws {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        var session: String? = "offline-owner"
+        let cloud = FakeCloudDataService(initialSnapshot: CloudSnapshot())
+        cloud.failSave = true
+        let provider: () async throws -> String = {
+            guard let session else { throw CloudDataError.unauthenticated }
+            return session
+        }
+        let store = AppDataStore(cloudDataService: cloud, enableCloudSync: true, cloudUserIdProvider: provider)
+        await store.load()
+        await store.updateProfile(nickname: "Private", avatarEmoji: "🐟")
+        session = nil
+        store.detachAccount()
+        #expect(store.profiles.isEmpty)
+        #expect(store.aquariums.isEmpty)
+        let restarted = AppDataStore(cloudDataService: cloud, enableCloudSync: true,
+                                     isAnonymousSession: { session == "new-guest" }, cloudUserIdProvider: provider)
+        await restarted.loadLocalCache()
+        #expect(restarted.profiles.isEmpty)
+        await restarted.syncFromCloud()
+        #expect(restarted.profiles.isEmpty)
+        await restarted.updateProfile(nickname: "Offline guest", avatarEmoji: "🐟")
+        await restarted.loadLocalCache()
+        #expect(restarted.profiles.first?.nickname == "Offline guest")
+        session = "new-guest"
+        await restarted.loadLocalCache()
+        #expect(restarted.profiles.first?.nickname == "Offline guest")
+        session = "offline-owner"
+        await restarted.loadLocalCache()
+        #expect(restarted.profiles.first?.nickname == "Private")
+        cloud.failSave = false
+        await restarted.syncFromCloud()
+        #expect(cloud.savedUserIds == ["offline-owner"])
+        #expect(cloud.savedSnapshots.last?.profiles.first?.nickname == "Private")
+    }
+
+    @Test func signOutBeforeFirstSyncDoesNotGiveGuestTheUnclaimedCache() async {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        var uid = "new-guest"
+        let store = AppDataStore(enableCloudSync: true, isAnonymousSession: { uid == "new-guest" },
+                                 cloudUserIdProvider: { uid })
+        store.profiles = [UserProfile(nickname: "Before sync")]
+        store.detachAccount(signedOutUserId: "first-owner")
+        await store.loadLocalCache()
+        #expect(store.profiles.isEmpty)
+        uid = "first-owner"
+        await store.loadLocalCache()
+        #expect(store.profiles.first?.nickname == "Before sync")
+    }
+
+    @Test func legacyCacheOnlyRestoresForRecordedOwner() async throws {
+        resetLocalTestState(); defer { resetLocalTestState() }
+        UserDefaults.standard.set("old-owner", forKey: "local_cloud_user_id")
+        UserDefaults.standard.set([["id": UUID().uuidString, "totalDepartures": 17,
+                                    "createdAt": Date(), "updatedAt": Date()]], forKey: "local_aquariums")
+        var uid = "new-owner"
+        let store = AppDataStore(enableCloudSync: true, cloudUserIdProvider: { uid })
+        await store.loadLocalCache()
+        #expect(store.aquariums.isEmpty)
+        uid = "old-owner"
+        await store.loadLocalCache()
+        #expect(store.aquariums.first?.totalDepartures == 17)
     }
 
     private func resetLocalTestState() {
