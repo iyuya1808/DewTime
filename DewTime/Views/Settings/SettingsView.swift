@@ -7,7 +7,7 @@ struct SettingsView: View {
 
     @AppStorage(AppPreferences.Key.notificationsEnabled.rawValue) private var notificationsEnabled = true
     @AppStorage(AppPreferences.Key.departureReminderEnabled.rawValue) private var departureReminderEnabled = true
-    @AppStorage(AppPreferences.Key.departureReminderMinutes.rawValue) private var departureReminderMinutes = 5
+    @AppStorage(AppPreferences.Key.usualDepartureMinutes.rawValue) private var usualMinutes: Int?
     @AppStorage(AppPreferences.Key.hapticsEnabled.rawValue) private var hapticsEnabled = true
     @AppStorage(AppPreferences.Key.appTheme.rawValue) private var appTheme = AppTheme.system.rawValue
     @AppStorage(AppPreferences.Key.aquariumTheme.rawValue) private var aquariumTheme = AquariumTheme.dewBlue.rawValue
@@ -25,6 +25,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     accountSection
+                    usualSection
                     notificationSection
                     displaySection
                     helpSection
@@ -148,6 +149,23 @@ struct SettingsView: View {
         .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
+    private var usualSection: some View {
+        NavigationLink {
+            UsualDepartureSettingsView()
+        } label: {
+            SettingsCard {
+                SettingsNavigationRow(
+                    title: L10n.Usual.title,
+                    subtitle: usualMinutes.flatMap(UsualDeparture.init(minutesFromMidnight:)).map { L10n.Timer.leaveAt(time: L10n.clockTime($0)) }
+                        ?? L10n.Usual.notSet,
+                    systemImage: "figure.walk.departure",
+                    iconTint: .teal
+                )
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var notificationSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsSectionHeader(
@@ -166,8 +184,7 @@ struct SettingsView: View {
                             title: L10n.Settings.notificationsSettings,
                             subtitle: notificationInlineSummary,
                             systemImage: "bell.badge",
-                            iconTint: .orange,
-                            showsChevron: false
+                            iconTint: .orange
                         )
 
                         if authorizationStatus == .denied {
@@ -176,13 +193,6 @@ struct SettingsView: View {
                                 tint: .red,
                                 systemImage: "exclamationmark.triangle.fill"
                             )
-                        }
-
-                        HStack {
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.tertiary)
                         }
                     }
                 }
@@ -372,8 +382,9 @@ struct SettingsView: View {
         var parts: [String] = []
         parts.append(notificationsEnabled ? L10n.Settings.notificationOn : L10n.Settings.notificationOff)
         if notificationsEnabled {
-            if departureReminderEnabled {
-                parts.append(L10n.Settings.reminderBefore(departureReminderMinutes))
+            let reminderMinutes = AppPreferences.reminderMinutes
+            if departureReminderEnabled, !reminderMinutes.isEmpty {
+                parts.append(L10n.Settings.reminderSummary(reminderMinutes.map(String.init).joined(separator: "/")))
             } else {
                 parts.append(L10n.Settings.departureOnly)
             }

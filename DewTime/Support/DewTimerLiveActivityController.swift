@@ -4,7 +4,9 @@ import Foundation
 @MainActor
 enum DewTimerLiveActivityController {
     private static var currentActivity: Activity<DewTimerActivityAttributes>? {
-        Activity<DewTimerActivityAttributes>.activities.first
+        Activity<DewTimerActivityAttributes>.activities.first {
+            $0.activityState == .active || $0.activityState == .stale
+        }
     }
 
     static var activitiesAreEnabled: Bool {
@@ -65,6 +67,6 @@ enum DewTimerLiveActivityController {
         attributes: DewTimerActivityAttributes,
         state: DewTimerActivityAttributes.ContentState
     ) -> ActivityContent<DewTimerActivityAttributes.ContentState> {
-        ActivityContent(state: state, staleDate: attributes.activityStaleDate)
+        ActivityContent(state: state, staleDate: attributes.applying(state).activityStaleDate)
     }
 }

@@ -49,7 +49,9 @@ ContentView（TabView: timer / collection / aquarium / profile）
 
 ### TimerViewModel
 
-`AppDataStore` を保持せず、`depart(store:)` などメソッド引数で受け取り委譲する。出発時刻はセッション内の `targetDepartureTime` で管理（設定画面での事前登録はなし）。タイマー状態は `UserDefaults`（`PKey` enum）に保存してアプリ再起動時に `restoreState()` で復元。`WaterTankView` は `TimelineView` + `Canvas` で60fps描画。
+`AppDataStore` を保持せず、`depart(store:)` などメソッド引数で受け取り委譲する。出発時刻はセッション内の `targetDepartureTime` で管理。設定に保存するのは「いつもの時刻」（`UsualDeparture`）1つだけで、複数スケジュールは持たない。画面を開かずに App Intents からも始めるため `TimerViewModel.shared` を使う。タイマー状態は `UserDefaults`（`PKey` enum）に保存してアプリ再起動時に `restoreState()` で復元。
+
+時刻は2つある。`targetDepartureTime`（延長後）は残り時間・水位・通知・アラーム用、`rewardDeadline`（最初に決めた時刻）はしずくの判定・遅れの分数用。混ぜない。`WaterTankView` は `TimelineView` + `Canvas` で60fps描画。
 
 ### Live Activity / Widget
 
@@ -62,7 +64,9 @@ ContentView（TabView: timer / collection / aquarium / profile）
 | ファイル | 役割 |
 |---|---|
 | `AppPreferences` | `@AppStorage` ベースの設定（テーマ・通知など） |
-| `NotificationScheduler` | スタート時に出発通知・リマインダーをスケジュール |
+| `NotificationScheduler` | スタート時に残り時間の通知・出発通知を、曜日ごとに朝の通知をスケジュール |
+| `DepartureAlarm` | 出発時刻のアラーム（iOS 26+ の AlarmKit）。使えないときは通知に切り替え、二重に鳴らさない |
+| `TimerIntents` | ショートカットからの開始（`LiveActivityIntent`） |
 | `StoreManager` | StoreKit チップ購入（snack/coffee/pizza）。`DewTime.storekit` でローカルテスト可 |
 | `ReviewRequestManager` | 30日クールダウン付きレビュー要求。DEBUG はスキップ |
 | `AuthService` | 匿名ログイン優先、メール/Apple でアップグレード可 |

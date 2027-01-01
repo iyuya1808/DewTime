@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAlarmKitUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used to ring an alarm at your departure time, even in silent mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発時刻に、マナーモードでもアラームを鳴らすために使います。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

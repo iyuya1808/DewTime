@@ -39,6 +39,28 @@ enum L10n {
   // MARK: - Timer
 
   enum Timer {
+    static func wasLeavingAt(time: String) -> String { tr("timer.was_leaving_at", default: "出る時刻は %@ でした", time) }
+    static func leaveAt(time: String) -> String { tr("timer.leave_at", default: "%@ に出る", time) }
+    static func minutesToGo(_ minutes: Int) -> String { tr("timer.minutes_to_go", default: "あと%lld分", minutes) }
+    static func usualAt(time: String) -> String { tr("timer.usual_at", default: "いつもの %@", time) }
+    static var setUsual: String { tr("timer.set_usual", default: "いつもの時刻を決める") }
+    static var pickTime: String { tr("timer.pick_time", default: "時刻を選ぶ") }
+    static var pickTimeTitle: String { tr("timer.pick_time_title", default: "今日の出る時刻") }
+    static var pickTimeRange: String { tr("timer.pick_time_range", default: "今から2時間先まで選べます") }
+    static var pickTimeUse: String { tr("timer.pick_time_use", default: "この時刻にする") }
+    static func usualTooFar(time: String) -> String { tr("timer.usual_too_far", default: "いつもの %@ は、2時間前から始められます", time) }
+    static var extend: String { tr("timer.extend", default: "+5分") }
+    static var extendA11y: String { tr("timer.extend_a11y", default: "出発を5分延ばす") }
+    static func rewardUntil(time: String) -> String { tr("timer.reward_until", default: "しずくは %@ まで", time) }
+    static func rewardExpired(time: String) -> String { tr("timer.reward_expired", default: "しずくの %@ は過ぎました", time) }
+    static var lateFeedHint: String { tr("timer.late_feed_hint", default: "しずくはもらえませんが、餌を1つもらえます") }
+    static var lateFeedSource: String { tr("timer.late_feed_source", default: "遅れた日は1日1つ。水槽タブで使えます") }
+    static func resultLateBy(_ text: String) -> String { tr("timer.result_late_by", default: "%@遅れで出発", text) }
+    static func betterThanLast(_ minutes: Int) -> String { tr("timer.better_than_last", default: "前回より%lld分早く出られました", minutes) }
+    static func worseThanLast(_ minutes: Int) -> String { tr("timer.worse_than_last", default: "前回より%lld分遅れました", minutes) }
+    static var sameAsLast: String { tr("timer.same_as_last", default: "前回と同じ遅れです") }
+    static var lastWasOnTime: String { tr("timer.last_was_on_time", default: "前回は時間どおりでした") }
+
     static var swipeToSet: String { tr("timer.swipe_to_set", default: "スワイプで時間を設定") }
     static var minutesUnit: String { tr("timer.minutes_unit", default: "分") }
     static var depart: String { tr("timer.depart", default: "いってきます") }
@@ -86,6 +108,8 @@ enum L10n {
   // MARK: - Settings
 
   enum Settings {
+    static func reminderSummary(_ list: String) -> String { tr("settings.reminder_summary", default: "%@分前", list) }
+
     static var title: String { tr("settings.title", default: "設定") }
     static var language: String { tr("settings.language", default: "言語") }
     static var languageFooter: String { tr("settings.language.footer", default: "アプリの表示言語を変更します。") }
@@ -130,10 +154,6 @@ enum L10n {
       }
     }
 
-    static func reminderBefore(_ minutes: Int) -> String {
-      tr("settings.reminder_before", default: "%lld分前にリマインド", minutes)
-    }
-
     static func version(_ text: String) -> String {
       tr("settings.version", default: "バージョン %@", text)
     }
@@ -142,14 +162,21 @@ enum L10n {
   // MARK: - Notification Settings
 
   enum NotificationSettings {
+    static var reminderTiming: String { tr("notification_settings.reminder_timing", default: "知らせる残り時間") }
+    static var alarm: String { tr("notification_settings.alarm", default: "出発時刻にアラームを鳴らす") }
+    static var alarmSubtitle: String { tr("notification_settings.alarm.subtitle", default: "マナーモードや集中モードでも鳴ります") }
+    static var alarmUnsupported: String { tr("notification_settings.alarm.unsupported", default: "iOS 26以降で使えます。今は出発時刻を通知で知らせます。") }
+    static var alarmDenied: String { tr("notification_settings.alarm.denied", default: "アラームが許可されていないため、通知で知らせます。iOSの設定アプリで許可できます。") }
+    static var alarmAllow: String { tr("notification_settings.alarm.allow", default: "アラームを許可する") }
+    static var openSettings: String { tr("notification_settings.open_settings", default: "設定アプリを開く") }
+
     static var title: String { tr("notification_settings.title", default: "通知と触覚") }
     static var sectionTitle: String { tr("notification_settings.section", default: "通知") }
-    static var sectionCaption: String { tr("notification_settings.section.caption", default: "タイマー開始時に出発通知を予約します") }
+    static var sectionCaption: String { tr("notification_settings.section.caption", default: "スタートすると、出発までの通知を予約します") }
     static var enable: String { tr("notification_settings.enable", default: "通知を使う") }
-    static var enableSubtitle: String { tr("notification_settings.enable.subtitle", default: "オフにすると出発通知を送りません") }
-    static var reminder: String { tr("notification_settings.reminder", default: "出発前にリマインド") }
-    static var reminderSubtitle: String { tr("notification_settings.reminder.subtitle", default: "出発時刻の前にもう一度お知らせします") }
-    static var reminderTiming: String { tr("notification_settings.reminder.timing", default: "リマインドのタイミング") }
+    static var enableSubtitle: String { tr("notification_settings.enable.subtitle", default: "オフにすると通知を送りません") }
+    static var reminder: String { tr("notification_settings.reminder", default: "残り時間を通知で知らせる") }
+    static var reminderSubtitle: String { tr("notification_settings.reminder.subtitle", default: "マナーモードでは振動になります") }
     static var checkPermission: String { tr("notification_settings.check_permission", default: "通知許可を確認") }
     static var hapticsSection: String { tr("notification_settings.haptics.section", default: "触覚（ハプティクス）") }
     static var hapticsCaption: String { tr("notification_settings.haptics.caption", default: "タスク切り替えや操作時の振動フィードバック") }
@@ -171,6 +198,9 @@ enum L10n {
   // MARK: - Push Notifications
 
   enum PushNotification {
+    static var morningTitle: String { tr("push.morning.title", default: "支度を始める時刻です") }
+    static func morningBody(time: String, minutes: Int) -> String { tr("push.morning.body", default: "%@ に出るまで、あと%lld分。押すとタイマーが始まります", time, minutes) }
+
     static var departureTitle: String { tr("push.departure.title", default: "出発時刻です！") }
     static var departureBody: String { tr("push.departure.body", default: "出発時刻になりました") }
 
@@ -324,6 +354,7 @@ enum L10n {
       switch step {
       case .timerWater: return tr("tutorial.step.timer_water.title", default: "水で時間がわかる")
       case .timerDepart: return tr("tutorial.step.timer_depart.title", default: "出発で水槽へ届ける")
+      case .usualTime: return tr("tutorial.step.usual_time.title", default: "いつもの時刻を覚えます")
       case .rewards: return tr("tutorial.step.rewards.title", default: "しずくと餌")
       case .aquariumGacha: return tr("tutorial.step.aquarium_gacha.title", default: "餌で仲間を増やす")
       case .collection: return tr("tutorial.step.collection.title", default: "図鑑を埋めよう")
@@ -333,9 +364,10 @@ enum L10n {
 
     static func stepMessage(_ step: TutorialStepKind) -> String {
       switch step {
-      case .timerWater: return tr("tutorial.step.timer_water.message", default: "タンクをスワイプして出発までの時間を設定します。水が多いほど余裕があり、準備が順調なほど水が残ります。")
+      case .timerWater: return tr("tutorial.step.timer_water.message", default: "タンクをスワイプして、出るまでの時間を決めます。時間がたつと水が減るので、残りがひと目でわかります。")
       case .timerDepart: return tr("tutorial.step.timer_depart.message", default: "「スタート」で準備を始めます。時間内に「いってきます」を押すと、残った水を水槽へ届けられます。")
-      case .rewards: return tr("tutorial.step.rewards.message", default: "オンタイム出発で「しずく +1」と「餌 +1」を獲得できます。しずくは水槽の成長に、餌は水槽タブで魚を呼び寄せるのに使います。遅刻すると報酬はありません。")
+      case .usualTime: return tr("tutorial.step.usual_time.message", default: "いつもの時刻を決めておくと、スタートを押すだけで始められます。残り10・5・3・1分になると通知します。")
+      case .rewards: return tr("tutorial.step.rewards.message", default: "時間どおりに出ると「しずく +1」と「餌 +1」がもらえます。しずくで水槽が育ち、餌で魚が増えます。遅れた日は、餌だけを1日1つもらえます。")
       case .aquariumGacha: return tr("tutorial.step.aquarium_gacha.message", default: "水槽をタップして餌を落としましょう。魚が食べたタイミングで新しい仲間が誕生し、図鑑に登録されます。")
       case .collection: return tr("tutorial.step.collection.message", default: "獲得した魚種は図鑑に記録されます。まだ出会っていない魚はシルエットで表示されます。水槽レベルが上がると、より珍しい魚が出現します。")
       case .profileRecords: return tr("tutorial.step.profile_records.message", default: "出発記録をカレンダーで確認できます。実績を達成すると餌がもらえます。通知の変更は右上の歯車から行えます。")
@@ -471,6 +503,7 @@ enum UnlockFilterBand: String, CaseIterable, Identifiable {
 enum TutorialStepKind: CaseIterable {
   case timerWater
   case timerDepart
+  case usualTime
   case rewards
   case aquariumGacha
   case collection
@@ -497,5 +530,44 @@ extension L10n {
     static var revoke: String { tr("deletion.revoke", default: "Apple連携の解除に失敗しました。iPhoneの設定で「Appleでサインイン」からDewTimeを解除してください。") }
     static var refresh: String { tr("deletion.refresh", default: "処理状況を確認") }
     static var statusError: String { tr("deletion.statusError", default: "処理状況を確認できませんでした。時間をおいて再度お試しください。") }
+  }
+}
+
+// MARK: - いつもの時刻・ショートカット
+
+extension L10n {
+  /// 表示言語に合わせた時刻（例: 8:10）。
+  static func clockTime(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = LocalizationManager.shared.locale
+    formatter.dateStyle = .none
+    formatter.timeStyle = .short
+    return formatter.string(from: date)
+  }
+
+  enum Usual {
+    static var openShortcuts: String { tr("usual.open_shortcuts", default: "ショートカットを開く") }
+    static var title: String { tr("usual.title", default: "いつもの時刻") }
+    static var caption: String { tr("usual.caption", default: "決めておくと、スタートを押すだけで始められます") }
+    static var notSet: String { tr("usual.not_set", default: "まだ決めていません") }
+    static var time: String { tr("usual.time", default: "出る時刻") }
+    static var lead: String { tr("usual.lead", default: "支度を始める") }
+    static func summary(start: String, leave: String) -> String { tr("usual.summary", default: "%@ に支度を始めて、%@ に出る", start, leave) }
+    static var morning: String { tr("usual.morning", default: "支度を始める時刻に知らせる") }
+    static var morningSubtitle: String { tr("usual.morning.subtitle", default: "通知を押すとタイマーが始まります") }
+    static var weekdays: String { tr("usual.weekdays", default: "出かける曜日") }
+    static var save: String { tr("usual.save", default: "この時刻に決める") }
+    static var remove: String { tr("usual.remove", default: "いつもの時刻を消す") }
+    static var automationTitle: String { tr("usual.automation.title", default: "目覚ましを止めたら自動で始める") }
+    static var automationCaption: String { tr("usual.automation.caption", default: "「ショートカット」アプリで一度だけ設定します。出る時刻の2時間前から使えます。") }
+    static var automationStep1: String { tr("usual.automation.step1", default: "ショートカットの「オートメーション」で＋を押す") }
+    static var automationStep2: String { tr("usual.automation.step2", default: "「アラーム」を選び、停止したときに、すぐ実行するようにする") }
+    static var automationStep3: String { tr("usual.automation.step3", default: "DewTime の「いつもの時刻で始める」を追加する") }
+  }
+
+  enum Intent {
+    static var usualNotSet: String { tr("intent.usual_not_set", default: "先に DewTime でいつもの時刻を決めてください") }
+    static var tooFar: String { tr("intent.too_far", default: "出る時刻まで2時間を超えるため、まだ始められません") }
+    static var alreadyRunning: String { tr("intent.already_running", default: "タイマーはもう動いています") }
   }
 }

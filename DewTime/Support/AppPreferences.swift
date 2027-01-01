@@ -235,9 +235,17 @@ enum AppPreferences {
         case aquariumTheme = "dew.preferences.aquariumTheme"
         case hasCompletedTutorial = "dew.preferences.hasCompletedTutorial"
         case appLanguage = "dew.preferences.appLanguage"
+        case reminderMinutes = "dew.preferences.reminderMinutes"
+        case departureAlarmEnabled = "dew.preferences.departureAlarmEnabled"
+        case usualDepartureMinutes = "dew.preferences.usualDepartureMinutes"
+        case morningReminderEnabled = "dew.preferences.morningReminderEnabled"
+        case morningLeadMinutes = "dew.preferences.morningLeadMinutes"
+        case morningWeekdays = "dew.preferences.morningWeekdays"
     }
 
-    static let reminderMinuteOptions = [3, 5, 10, 15]
+    static let reminderMinuteOptions = [30, 15, 10, 5, 3, 1]
+    static let defaultReminderMinutes = [10, 5, 3, 1]
+    static let morningLeadOptions = [15, 30, 45, 60, 75, 90, 105, 120]
 
     static var notificationsEnabled: Bool {
         bool(for: .notificationsEnabled, default: true)
@@ -247,9 +255,45 @@ enum AppPreferences {
         bool(for: .departureReminderEnabled, default: true)
     }
 
-    static var departureReminderMinutes: Int {
-        let stored = UserDefaults.standard.object(forKey: Key.departureReminderMinutes.rawValue) as? Int ?? 5
-        return reminderMinuteOptions.contains(stored) ? stored : 5
+    /// 通知で知らせる残り時間。1.1以前の「◯分前」を変えていた人は、その分も含めて引き継ぐ。
+    static var reminderMinutes: [Int] {
+        get {
+            if let stored = UserDefaults.standard.array(forKey: Key.reminderMinutes.rawValue) as? [Int] {
+                return reminderMinuteOptions.filter(stored.contains)
+            }
+            let legacy = UserDefaults.standard.object(forKey: Key.departureReminderMinutes.rawValue) as? Int
+            return reminderMinuteOptions.filter { defaultReminderMinutes.contains($0) || $0 == legacy }
+        }
+        set {
+            UserDefaults.standard.set(reminderMinuteOptions.filter(newValue.contains), forKey: Key.reminderMinutes.rawValue)
+        }
+    }
+
+    static var departureAlarmEnabled: Bool {
+        bool(for: .departureAlarmEnabled, default: true)
+    }
+
+    static var morningReminderEnabled: Bool {
+        bool(for: .morningReminderEnabled, default: false)
+    }
+
+    /// 支度を始めるのは出発の何分前か。
+    static var morningLeadMinutes: Int {
+        let stored = UserDefaults.standard.object(forKey: Key.morningLeadMinutes.rawValue) as? Int ?? 45
+        return morningLeadOptions.contains(stored) ? stored : 45
+    }
+
+    /// 朝のお知らせを出す曜日（1 = 日曜 ... 7 = 土曜）。初期は月〜金。
+    static var morningWeekdays: Set<Int> {
+        get {
+            guard let stored = UserDefaults.standard.array(forKey: Key.morningWeekdays.rawValue) as? [Int] else {
+                return [2, 3, 4, 5, 6]
+            }
+            return Set(stored).intersection(1...7)
+        }
+        set {
+            UserDefaults.standard.set(newValue.sorted(), forKey: Key.morningWeekdays.rawValue)
+        }
     }
 
     static var hapticsEnabled: Bool {

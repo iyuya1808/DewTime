@@ -301,10 +301,10 @@ private struct LockScreenLiveActivityView: View {
     let context: ActivityViewContext<DewTimerActivityAttributes>
 
     var body: some View {
-        LiveActivityMoment(attributes: context.attributes, state: context.state) { isPast, date in
+        LiveActivityMoment(attributes: context.attributes.applying(context.state), state: context.state) { isPast, date in
             let status = context.state.status
             let overdue = isVisuallyOverdue(state: context.state, isPastDeparture: isPast)
-            let level = liveWaterLevel(attributes: context.attributes, state: context.state, at: date)
+            let level = liveWaterLevel(attributes: context.attributes.applying(context.state), state: context.state, at: date)
 
             HStack(alignment: .top, spacing: 12) {
                 TankPreviewView(
@@ -330,7 +330,7 @@ private struct LockScreenLiveActivityView: View {
                             } else {
                                 StatusLabel(isOverdue: overdue)
                                 AdaptiveTimerText(
-                                    attributes: context.attributes,
+                                    attributes: context.attributes.applying(context.state),
                                     isPastDeparture: isPast,
                                     font: .system(size: 30, weight: .semibold, design: .rounded).monospacedDigit(),
                                     runningTint: .white,
@@ -346,7 +346,7 @@ private struct LockScreenLiveActivityView: View {
                                 Text(L10n.Live.departure)
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(.white.opacity(overdue ? 0.35 : 0.55))
-                                Text(context.attributes.targetDepartureTime, format: .dateTime.hour().minute())
+                                Text(context.attributes.applying(context.state).targetDepartureTime, format: .dateTime.hour().minute())
                                     .font(.caption.monospacedDigit().weight(.semibold))
                                     .foregroundStyle(.white.opacity(overdue ? 0.4 : 0.92))
                             }
@@ -365,7 +365,7 @@ private struct LockScreenLiveActivityView: View {
                         Image(systemName: footerIcon(status: status, overdue: overdue))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(footerColor(status: status, overdue: overdue))
-                        Text(footerLabel(status: status))
+                        Text(footerLabel(status: status, at: date))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.82))
                             .lineLimit(1)
@@ -378,10 +378,13 @@ private struct LockScreenLiveActivityView: View {
         }
     }
 
-    private func footerLabel(status: DewTimerActivityAttributes.TimerStatus) -> String {
+    private func footerLabel(status: DewTimerActivityAttributes.TimerStatus, at date: Date) -> String {
         switch status {
         case .departed: return L10n.Live.pourToAquarium
         case .cancelled: return L10n.Timer.statusCancelled
+        case .running where context.state.extendedDepartureTime != nil && date <= context.attributes.targetDepartureTime:
+            // 延長中。属性に残っている最初の時刻が、しずくの締め切り。
+            return L10n.Timer.rewardUntil(time: L10n.clockTime(context.attributes.targetDepartureTime))
         case .running, .overdue: return L10n.AquariumSize.name(tier: context.state.aquariumTier)
         }
     }
@@ -409,10 +412,10 @@ private struct CompactLeadingView: View {
     let context: ActivityViewContext<DewTimerActivityAttributes>
 
     var body: some View {
-        LiveActivityMoment(attributes: context.attributes, state: context.state) { isPast, date in
+        LiveActivityMoment(attributes: context.attributes.applying(context.state), state: context.state) { isPast, date in
             let status = context.state.status
             let overdue = isVisuallyOverdue(state: context.state, isPastDeparture: isPast)
-            let level = liveWaterLevel(attributes: context.attributes, state: context.state, at: date)
+            let level = liveWaterLevel(attributes: context.attributes.applying(context.state), state: context.state, at: date)
 
             Group {
                 switch status {
@@ -448,7 +451,7 @@ private struct CompactTrailingView: View {
     let context: ActivityViewContext<DewTimerActivityAttributes>
 
     var body: some View {
-        LiveActivityMoment(attributes: context.attributes, state: context.state) { isPast, _ in
+        LiveActivityMoment(attributes: context.attributes.applying(context.state), state: context.state) { isPast, _ in
             let status = context.state.status
 
             Group {
@@ -457,7 +460,7 @@ private struct CompactTrailingView: View {
                 case .cancelled: Text("💧")
                 case .running, .overdue:
                     AdaptiveTimerText(
-                        attributes: context.attributes,
+                        attributes: context.attributes.applying(context.state),
                         isPastDeparture: isPast,
                         runningTint: isPast ? .orange : .cyan
                     )
@@ -474,7 +477,7 @@ private struct IslandMinimalView: View {
     let context: ActivityViewContext<DewTimerActivityAttributes>
 
     var body: some View {
-        LiveActivityMoment(attributes: context.attributes, state: context.state) { isPast, _ in
+        LiveActivityMoment(attributes: context.attributes.applying(context.state), state: context.state) { isPast, _ in
             let overdue = isVisuallyOverdue(state: context.state, isPastDeparture: isPast)
 
             Image(systemName: overdue ? "exclamationmark.triangle.fill" : "drop.fill")
@@ -496,10 +499,10 @@ private struct ExpandedIslandView: View {
     let context: ActivityViewContext<DewTimerActivityAttributes>
 
     var body: some View {
-        LiveActivityMoment(attributes: context.attributes, state: context.state) { isPast, date in
+        LiveActivityMoment(attributes: context.attributes.applying(context.state), state: context.state) { isPast, date in
             let status = context.state.status
             let overdue = isVisuallyOverdue(state: context.state, isPastDeparture: isPast)
-            let level = liveWaterLevel(attributes: context.attributes, state: context.state, at: date)
+            let level = liveWaterLevel(attributes: context.attributes.applying(context.state), state: context.state, at: date)
             let tankGutter = IslandExpandedMetrics.tankWidth + IslandExpandedMetrics.leadingInset
 
             GeometryReader { geo in
@@ -554,7 +557,7 @@ private struct ExpandedIslandView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white.opacity(overdue ? 0.35 : 0.55))
                 HStack(spacing: 3) {
-                    Text(context.attributes.targetDepartureTime, format: .dateTime.hour().minute())
+                    Text(context.attributes.applying(context.state).targetDepartureTime, format: .dateTime.hour().minute())
                         .font(.subheadline.monospacedDigit().weight(.semibold))
                         .foregroundStyle(.white.opacity(overdue ? 0.35 : 0.95))
                     if overdue {
@@ -596,7 +599,7 @@ private struct ExpandedIslandView: View {
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(overdue ? .orange : .white.opacity(0.58))
                     AdaptiveTimerText(
-                        attributes: context.attributes,
+                        attributes: context.attributes.applying(context.state),
                         isPastDeparture: isPast,
                         font: .title3.monospacedDigit().weight(.semibold),
                         runningTint: overdue ? .orange : .white,

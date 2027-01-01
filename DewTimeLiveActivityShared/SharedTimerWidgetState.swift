@@ -21,6 +21,9 @@ struct SharedTimerWidgetState: Codable, Equatable {
     var speciesRawValue: String?
     var selectedSpeciesName: String
     var segments: [RoutineSegment]
+    /// しずくの判定に使う最初の時刻。旧バージョンの保存データには無い。
+    var rewardDeadline: Date?
+    var initialWaterLevel: Double?
 
     var totalDuration: TimeInterval {
         max(1, targetDepartureTime.timeIntervalSince(startedAt))
@@ -28,7 +31,8 @@ struct SharedTimerWidgetState: Codable, Equatable {
 
     func waterLevel(at date: Date) -> Double {
         let remaining = targetDepartureTime.timeIntervalSince(date)
-        return min(1, max(0, remaining / totalDuration))
+        let initial = initialWaterLevel ?? 1
+        return min(initial, max(0, remaining / totalDuration * initial))
     }
 
     func isOverdue(at date: Date) -> Bool {

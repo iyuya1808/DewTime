@@ -230,3 +230,15 @@ private extension Achievement {
     }
   }
 }
+
+extension L10n {
+  static func clockTime(_ usual: UsualDeparture) -> String {
+    clockTime(minutesFromMidnight: usual.minutesFromMidnight)
+  }
+
+  static func clockTime(minutesFromMidnight minutes: Int) -> String {
+    let wrapped = ((minutes % 1440) + 1440) % 1440
+    let date = Foundation.Calendar.current.date(bySettingHour: wrapped / 60, minute: wrapped % 60, second: 0, of: .now)
+    return clockTime(date ?? .now)
+  }
+}

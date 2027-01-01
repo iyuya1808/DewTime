@@ -21,6 +21,8 @@ struct DewTimerActivityAttributes: ActivityAttributes {
         var status: TimerStatus
         var phaseIndex: Int
         var lastUpdatedAt: Date
+        /// 「+5分」で延ばした後の出発時刻。延ばしていなければ nil（1.1以前の保存値にも無い）。
+        var extendedDepartureTime: Date?
 
         var waterPercent: Int {
             Int((max(0, min(1, waterLevel)) * 100).rounded())
@@ -47,6 +49,14 @@ struct DewTimerActivityAttributes: ActivityAttributes {
     var targetDepartureTime: Date
     var segments: [RoutineSegment]
     var initialWaterLevel: Double = 1.0
+
+    /// 表示に使う属性。延長後は残り時間と水位を新しい時刻に合わせる。
+    func applying(_ state: ContentState) -> DewTimerActivityAttributes {
+        guard let extended = state.extendedDepartureTime else { return self }
+        var copy = self
+        copy.targetDepartureTime = extended
+        return copy
+    }
 
     var timerInterval: ClosedRange<Date> {
         startedAt...targetDepartureTime

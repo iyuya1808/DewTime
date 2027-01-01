@@ -8,6 +8,9 @@ extension Color {
     }
 
     // MARK: - Brand
+    /// 遅刻の印。標準の .orange は濃い背景のシート内で暗く描かれるため、固定の色を使う。
+    static let dewLate = Color(red: 1.0, green: 0.62, blue: 0.24)
+
     static let dewBlue = Color(hex: "#0EC5FF")
     static let dewNavy = Color(hex: "#3A7BD5")
 

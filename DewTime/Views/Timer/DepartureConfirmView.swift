@@ -28,8 +28,9 @@ struct DepartureConfirmView: View {
 
                 Text(confirmationSubtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.white.opacity(0.75))
                     .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.7)
                     .padding(.horizontal, 28)
                     .padding(.top, 8)
 
@@ -61,12 +62,12 @@ struct DepartureConfirmView: View {
             rewardChip(
                 icon: isOnTime ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                 title: isOnTime ? L10n.Timer.onTime : L10n.Timer.late,
-                tint: isOnTime ? .teal : .orange
+                tint: isOnTime ? .teal : .dewLate
             )
             rewardChip(
                 icon: isOnTime ? "drop.fill" : "drop",
                 title: isOnTime ? L10n.Timer.dewDropPlus : L10n.Timer.noDewDrop,
-                tint: isOnTime ? .cyan : .orange.opacity(0.8)
+                tint: isOnTime ? .cyan : .dewLate
             )
             if bonusFeedWillAward {
                 rewardChip(
@@ -141,7 +142,7 @@ struct DepartureConfirmView: View {
         if isOnTime {
             return L10n.Timer.onTimeRewardHint(includesFeed: bonusFeedWillAward)
         }
-        return L10n.Timer.lateNoReward
+        return bonusFeedWillAward ? L10n.Timer.lateFeedHint : L10n.Timer.lateNoReward
     }
 }
 

@@ -75,3 +75,6 @@ functions/.env*
 functions/lib/
 DewTime/GoogleService-Info.plist
 docs/screenshots/
+
+# 作業フォルダ内のビルド出力
+.derivedData/

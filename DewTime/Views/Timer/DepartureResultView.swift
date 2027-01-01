@@ -4,14 +4,17 @@ struct DepartureResultView: View {
     let earnedDrop: Bool
     let bonusFeedAwarded: Bool
     let delaySeconds: Int
+    /// 前回の出発の遅れ（0なら時間どおり）。初めてなら nil。
+    var previousDelaySeconds: Int? = nil
     let onDismiss: () -> Void
     let onResume: () -> Void
 
     /// sheet の高さ目安（報酬行数に応じて調整）
-    static func preferredDetentHeight(bonusFeedAwarded: Bool, hasDelay: Bool) -> CGFloat {
+    static func preferredDetentHeight(bonusFeedAwarded: Bool, hasDelay: Bool, isLargeText: Bool = false) -> CGFloat {
         var height: CGFloat = 330
         if bonusFeedAwarded { height += 58 }
         if hasDelay { height += 22 }
+        if isLargeText { height += 56 }
         return height
     }
 
@@ -29,9 +32,10 @@ struct DepartureResultView: View {
                     actionButtons
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 4)
+                .padding(.top, 20)
                 .padding(.bottom, 16)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .foregroundStyle(.white)
         }
         .safeAreaPadding(.bottom, 8)
@@ -42,18 +46,18 @@ struct DepartureResultView: View {
 
     private var statusSection: some View {
         VStack(spacing: 10) {
-            Image(systemName: earnedDrop ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(earnedDrop ? Color.teal : Color.orange)
-                .shadow(color: (earnedDrop ? Color.teal : Color.orange).opacity(0.4), radius: 12, y: 4)
+            Image(systemName: earnedDrop ? "checkmark.circle.fill" : "figure.walk.departure")
+                .font(.system(size: 52))
+                .foregroundStyle(earnedDrop ? Color.teal : Color.dewLate)
+                .shadow(color: (earnedDrop ? Color.teal : Color.dewLate).opacity(0.4), radius: 12, y: 4)
 
-            Text(earnedDrop ? L10n.Timer.resultOnTime : L10n.Timer.resultLate)
+            Text(earnedDrop ? L10n.Timer.resultOnTime : L10n.Timer.resultLateBy(delayMinutesText))
                 .font(.title3.weight(.bold))
 
-            if delaySeconds > 0 {
-                Text(L10n.Timer.minutesLate(delayMinutesText))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.orange)
+            if let comparison = Self.comparison(delaySeconds: delaySeconds, previous: previousDelaySeconds) {
+                Text(comparison)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.75))
             }
         }
         .multilineTextAlignment(.center)
@@ -66,14 +70,14 @@ struct DepartureResultView: View {
                 icon: earnedDrop ? "drop.fill" : "drop",
                 title: earnedDrop ? L10n.Timer.dewDropPlus : L10n.Timer.noDewDrop,
                 subtitle: earnedDrop ? L10n.Timer.onTimeDeparture : L10n.Timer.tryOnTimeNext,
-                tint: earnedDrop ? .cyan : .orange
+                tint: earnedDrop ? .cyan : .dewLate
             )
 
             if bonusFeedAwarded {
                 rewardRow(
                     icon: FeedIcon.systemName,
                     title: L10n.Timer.feedPlus,
-                    subtitle: L10n.Timer.feedForAquarium,
+                    subtitle: earnedDrop ? L10n.Timer.feedForAquarium : L10n.Timer.lateFeedSource,
                     tint: .yellow
                 )
             }
@@ -95,9 +99,10 @@ struct DepartureResultView: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
         }
     }
 
@@ -129,8 +134,22 @@ struct DepartureResultView: View {
     // MARK: - Helpers
 
     private var delayMinutesText: String {
-        let minutes = max(1, Int(ceil(Double(delaySeconds) / 60.0)))
-        return L10n.Timer.minutes(minutes)
+        L10n.Timer.minutes(Self.delayMinutes(delaySeconds))
+    }
+
+    /// 時計の表示と合うように切り捨てる（8:10 の予定で 8:14 台なら4分）。1分未満は1分と数える。
+    static func delayMinutes(_ seconds: Int) -> Int {
+        max(1, seconds / 60)
+    }
+
+    /// 遅れた日に見せる、前回との差。
+    static func comparison(delaySeconds: Int, previous: Int?) -> String? {
+        guard delaySeconds > 0, let previous else { return nil }
+        guard previous > 0 else { return L10n.Timer.lastWasOnTime }
+        let difference = delayMinutes(delaySeconds) - delayMinutes(previous)
+        if difference < 0 { return L10n.Timer.betterThanLast(-difference) }
+        if difference > 0 { return L10n.Timer.worseThanLast(difference) }
+        return L10n.Timer.sameAsLast
     }
 
     private func playFeedback() {
@@ -164,13 +183,14 @@ struct DepartureResultView: View {
         .sheet(isPresented: .constant(true)) {
             DepartureResultView(
                 earnedDrop: false,
-                bonusFeedAwarded: false,
+                bonusFeedAwarded: true,
                 delaySeconds: 185,
+                previousDelaySeconds: 480,
                 onDismiss: {},
                 onResume: {}
             )
             .presentationDetents([
-                .height(DepartureResultView.preferredDetentHeight(bonusFeedAwarded: false, hasDelay: true))
+                .height(DepartureResultView.preferredDetentHeight(bonusFeedAwarded: true, hasDelay: true))
             ])
         }
 }

@@ -160,6 +160,7 @@ struct TutorialOverlayView: View {
 private enum TutorialStep: CaseIterable {
     case timerWater
     case timerDepart
+    case usualTime
     case rewards
     case aquariumGacha
     case collection
@@ -169,6 +170,7 @@ private enum TutorialStep: CaseIterable {
         switch self {
         case .timerWater: return .timerWater
         case .timerDepart: return .timerDepart
+        case .usualTime: return .usualTime
         case .rewards: return .rewards
         case .aquariumGacha: return .aquariumGacha
         case .collection: return .collection
@@ -178,7 +180,7 @@ private enum TutorialStep: CaseIterable {
 
     var tab: AppTab {
         switch self {
-        case .timerWater, .timerDepart, .rewards:
+        case .timerWater, .timerDepart, .usualTime, .rewards:
             return .timer
         case .aquariumGacha:
             return .aquarium
@@ -195,6 +197,8 @@ private enum TutorialStep: CaseIterable {
             return "drop.fill"
         case .timerDepart:
             return "figure.walk.departure"
+        case .usualTime:
+            return "bell.fill"
         case .rewards:
             return "gift.fill"
         case .aquariumGacha:
@@ -216,6 +220,8 @@ private enum TutorialStep: CaseIterable {
             return Color.dewBlue
         case .timerDepart:
             return .cyan
+        case .usualTime:
+            return Color.dewBlue
         case .rewards:
             return .teal
         case .aquariumGacha:

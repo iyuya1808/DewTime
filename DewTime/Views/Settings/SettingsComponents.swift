@@ -121,6 +121,24 @@ struct SettingsNavigationRow: View {
     }
 }
 
+// MARK: - Chip
+
+extension [GridItem] {
+    static func settingsChips(_ count: Int) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 6), count: count)
+    }
+}
+
+extension View {
+    /// 選んでいるチップは枠線と薄い色で示す（文字は濃いまま読めるようにする）。
+    func settingsChipBackground(isSelected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return foregroundStyle(.primary)
+            .background(isSelected ? Color.teal.opacity(0.24) : Color.dewSurfaceSoft, in: shape)
+            .overlay { shape.strokeBorder(isSelected ? Color.teal : .clear, lineWidth: 2) }
+    }
+}
+
 // MARK: - Toggle row
 
 struct SettingsToggleRow: View {

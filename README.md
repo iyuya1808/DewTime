@@ -1,15 +1,17 @@
 # DewTime
 
-iOS 17+ 向けの朝タイマーアプリ。出発時刻までの時間を「水タンク」で可視化し、オンタイムで出発するとしずく（Dew Drop）と餌を獲得して水槽を育てる。
+iOS 17+ 向けの、朝の支度・出発タイマー。出発時刻までの残り時間を「水タンク」と通知で知らせ、オンタイムで出発するとしずく（Dew Drop）と餌を獲得して水槽を育てる。
 
 ## コンセプト
 
-朝の準備中、タンクの水は時間とともに減っていく（遅刻するとさらに溢れる）。「いってきます！」でセッション終了。
+朝の準備中、タンクの水は時間とともに減り、残り10・5・3・1分などを通知で知らせる。出発時刻はアラーム（iOS 26+ の AlarmKit。それ以外は通知）。「いってきます！」でセッション終了。
 
 | 結果 | 報酬 |
 |---|---|
 | オンタイム出発 | しずく +1、餌 +1 |
-| 遅刻出発 | 報酬なし |
+| 遅刻出発 | 餌 +1（1日1つまで） |
+
+「+5分」で出発時刻を延ばせるが、オンタイムの判定は最初に決めた時刻のまま。
 
 - **しずく** — 累積で水槽レベルが上がる（7段階）。高レベルほどガチャで大型魚が出やすい。
 - **餌** — 水槽タブで水面タップして消費 → 魚ガチャ → 図鑑・水槽に追加。
@@ -47,9 +49,11 @@ xcodebuild test -project DewTime.xcodeproj -scheme DewTime -destination 'platfor
 | 機能 | 用途 |
 |---|---|
 | Live Activity / Dynamic Island | ロック画面・DI で残り水位・魚プレビュー。出発時 `pour` アニメ |
-| WidgetKit | クイック起動（15/30/45/60分）→ `dewtime://start-timer?minutes=N` |
+| WidgetKit | クイック起動 → `dewtime://start-timer?minutes=N`（1〜120分） |
 | Core Haptics | 遅刻警告・操作確認 |
-| UserNotifications | 出発時刻・リマインダー |
+| UserNotifications | 残り時間・出発時刻・支度を始める時刻 |
+| AlarmKit（iOS 26+） | 出発時刻のアラーム |
+| App Intents | 「いつもの時刻で始める」「◯分で始める」 |
 | StoreKit | 開発者チップ（Snack / Coffee / Pizza） |
 | AuthenticationServices | Apple / メールで匿名アカウントをアップグレード |
 

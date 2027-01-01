@@ -5,7 +5,14 @@ import WidgetKit
 @Observable
 @MainActor
 final class TimerViewModel {
+    /// 画面とショートカット（App Intents）が同じタイマーを操作するための共有インスタンス。
+    static let shared = TimerViewModel()
+    static let maxMinutesAhead = UsualDeparture.maxMinutesAhead
+
+    /// 残り時間・水位・通知・アラームの基準。「+5分」で延びる。
     private(set) var targetDepartureTime: Date
+    /// しずくと遅れの基準。最初に決めた時刻のまま変わらない。
+    private(set) var rewardDeadline: Date
     private(set) var startedAt: Date?
     private(set) var now: Date = .now
     private(set) var departed: Bool = false
@@ -22,11 +29,14 @@ final class TimerViewModel {
     private var timer: Timer?
     private var lastLiveActivityUpdate: Date?
     private var didPlayOverdueWarning = false
-    private var departureSessionID = UUID()
+    /// Live Activity の操作を順番に行う（終了と開始が入れ替わらないように）。
+    private var liveActivityTask: Task<Void, Never>?
+    private(set) var previousDelaySeconds: Int?
     private weak var activityStore: AppDataStore?
 
     init(targetDepartureTime: Date = .now.addingTimeInterval(15 * 60)) {
         self.targetDepartureTime = targetDepartureTime
+        self.rewardDeadline = targetDepartureTime
         restoreState()
         didPlayOverdueWarning = isOverdue
     }
@@ -34,6 +44,7 @@ final class TimerViewModel {
     func handleLanguageChange() {
         syncLiveActivity(store: activityStore, force: true)
         saveWidgetStateIfNeeded()
+        rescheduleAlerts()
     }
 
     func bindStore(_ store: AppDataStore) {
@@ -53,6 +64,14 @@ final class TimerViewModel {
     }
 
     var isOverdue: Bool { overdueSeconds > 0 }
+
+    /// 今出発したらしずくをもらえるか。
+    var isOnTimeForReward: Bool {
+        DepartureOutcome.resolve(at: now, rewardDeadline: rewardDeadline, lateFeedAvailable: false).earnedDrop
+    }
+
+    /// 「+5分」で延ばしたか。
+    var isExtended: Bool { startedAt != nil && targetDepartureTime > rewardDeadline }
 
     var waterLevel: Double {
         if departed { return finalWaterLevel }
@@ -76,7 +95,7 @@ final class TimerViewModel {
 
     func projectedAquariumDepartures(from store: AppDataStore) -> Int {
         let aquarium = store.aquarium()
-        return aquarium.totalDepartures + (isOverdue ? 0 : 1)
+        return aquarium.totalDepartures + (isOnTimeForReward ? 1 : 0)
     }
 
     // MARK: - Formatted strings
@@ -102,6 +121,7 @@ final class TimerViewModel {
     func start(initialLevel: Double = 1.0) {
         guard startedAt == nil else { return }
         initialWaterLevel = max(0.01, min(1.0, initialLevel))
+        rewardDeadline = targetDepartureTime
         startedAt = .now
         now = .now
         didPlayOverdueWarning = isOverdue
@@ -112,18 +132,75 @@ final class TimerViewModel {
         syncLiveActivity(store: activityStore, force: true)
     }
 
+    /// 分数から始める。30分以上は満タン、30分未満はその割合の水で始まる。
+    func start(minutes: Int) {
+        guard (1...Self.maxMinutesAhead).contains(minutes) else { return }
+        start(departingAt: .now.addingTimeInterval(TimeInterval(minutes * 60)))
+    }
+
+    /// 時刻から始める。過ぎた時刻や120分より先は無視する。
+    func start(departingAt date: Date) {
+        let remaining = date.timeIntervalSinceNow
+        guard startedAt == nil, remaining > 0,
+              remaining <= TimeInterval(Self.maxMinutesAhead * 60 + 1) else { return }
+        updateDepartureTime(date)
+        start(initialLevel: Self.initialLevel(forSeconds: remaining))
+    }
+
+    static func initialLevel(forSeconds seconds: TimeInterval) -> Double {
+        min(1, max(0.01, seconds / (30 * 60)))
+    }
+
+    func canExtend(minutes: Int) -> Bool {
+        guard isRunning else { return false }
+        return extendedTarget(minutes: minutes).timeIntervalSince(now) <= TimeInterval(Self.maxMinutesAhead * 60)
+    }
+
+    /// 出発を延ばす。しずくの判定（rewardDeadline）は変えない。
+    func extend(minutes: Int = 5) {
+        now = .now
+        guard canExtend(minutes: minutes) else { return }
+        targetDepartureTime = extendedTarget(minutes: minutes)
+        didPlayOverdueWarning = false
+        saveState()
+        rescheduleAlerts()
+        syncLiveActivity(store: activityStore, force: true)
+    }
+
+    private func extendedTarget(minutes: Int) -> Date {
+        max(now, targetDepartureTime).addingTimeInterval(TimeInterval(minutes * 60))
+    }
+
+    /// 通知とアラームを今の設定で組み直す（延長・言語変更・許可の変更のとき）。
+    func rescheduleAlerts() {
+        guard isRunning else { return }
+        NotificationScheduler.schedule(departureAt: targetDepartureTime)
+    }
+
+    /// 裏で動いている通知・アラーム・Live Activity の反映を待つ。ショートカットの終了前に使う。
+    func waitForPendingUpdates() async {
+        await liveActivityTask?.value
+        await NotificationScheduler.waitForPendingUpdates()
+    }
+
     func finalizeDeparture(store: AppDataStore) {
         guard !departed else { return }
+        let outcome = DepartureOutcome.resolve(
+            at: now,
+            rewardDeadline: rewardDeadline,
+            lateFeedAvailable: store.lateFeedAvailable(on: now)
+        )
         finalWaterLevel = waterLevel
-        finalDelaySeconds = overdueSeconds
-        finalEarnedDrop = !isOverdue
-        finalBonusFeedAwarded = finalEarnedDrop
+        finalDelaySeconds = outcome.delaySeconds
+        finalEarnedDrop = outcome.earnedDrop
+        finalBonusFeedAwarded = outcome.feedAwarded
+        previousDelaySeconds = LastDepartureDelay.seconds
+        LastDepartureDelay.seconds = outcome.delaySeconds
 
         let aquariumBefore = store.aquarium()
         finalAquariumDepartures = aquariumBefore.totalDepartures + (finalEarnedDrop ? 1 : 0)
         finalAquariumTier = Aquarium(totalDepartures: finalAquariumDepartures).sizeTier
 
-        departureSessionID = UUID()
         departed = true
         departurePersisted = false
         timer?.invalidate()
@@ -136,22 +213,12 @@ final class TimerViewModel {
     func persistDeparture(store: AppDataStore) async {
         guard departed, !departurePersisted else { return }
 
-        let sessionID = departureSessionID
-        let earnedDrop = finalEarnedDrop
-
-        await store.recordDeparture(earnedDrop: earnedDrop)
-
-        if sessionID != departureSessionID {
-            if store.errorMessage == nil {
-                await store.undoLastDeparture(earnedDrop: earnedDrop)
-            }
-            return
-        }
+        // 記録は通信を待つ前に端末へ保存される。先に印を付け、待機中に終了しても二重に記録しない。
+        departurePersisted = true
+        saveState()
+        await store.recordDeparture(earnedDrop: finalEarnedDrop)
 
         guard departed else { return }
-
-        departurePersisted = store.errorMessage == nil
-        saveState()
 
         if let error = store.errorMessage {
             saveError = L10n.Timer.saveFailed
@@ -168,9 +235,9 @@ final class TimerViewModel {
     func resumeDeparture(store: AppDataStore) async {
         guard departed, startedAt != nil else { return }
 
-        let earnedDrop = finalEarnedDrop
         let wasPersisted = departurePersisted
-        departureSessionID = UUID()
+        LastDepartureDelay.seconds = previousDelaySeconds
+        previousDelaySeconds = nil
 
         departed = false
         departurePersisted = false
@@ -189,7 +256,7 @@ final class TimerViewModel {
         syncLiveActivity(store: store, force: true)
 
         if wasPersisted {
-            await store.undoLastDeparture(earnedDrop: earnedDrop)
+            await store.undoLastDeparture()
         }
     }
 
@@ -198,12 +265,11 @@ final class TimerViewModel {
         guard departed else { return }
 
         finalEarnedDrop = finalDelaySeconds == 0
-        finalBonusFeedAwarded = finalEarnedDrop
 
         if !isDepartureRecorded(in: store) {
-            await store.recordDeparture(earnedDrop: finalEarnedDrop)
-            departurePersisted = store.errorMessage == nil
+            departurePersisted = true
             saveState()
+            await store.recordDeparture(earnedDrop: finalEarnedDrop)
 
             if let error = store.errorMessage {
                 saveError = L10n.Timer.saveFailed
@@ -218,6 +284,15 @@ final class TimerViewModel {
         finalAquariumDepartures = aquarium.totalDepartures
         finalAquariumTier = aquarium.sizeTier
     }
+
+    /// 出発時刻を2時間以上過ぎたタイマーは、押し忘れとして片付ける。
+    /// 残しておくと、翌朝の自動開始や通知からの開始が止まる。出発の記録は付けない。
+    func resetIfAbandoned() {
+        guard isRunning, Date.now.timeIntervalSince(targetDepartureTime) >= TimeInterval(Self.abandonedAfterSeconds) else { return }
+        reset()
+    }
+
+    static let abandonedAfterSeconds = 2 * 60 * 60
 
     func reset() {
         if isRunning || departed {
@@ -235,6 +310,7 @@ final class TimerViewModel {
         finalAquariumTier = 0
         finalAquariumDepartures = 0
         departurePersisted = false
+        previousDelaySeconds = nil
         now = .now
         didPlayOverdueWarning = false
         clearState()
@@ -246,7 +322,9 @@ final class TimerViewModel {
     func reportSaveError(_ message: String) { saveError = message }
 
     func updateDepartureTime(_ newTime: Date) {
+        guard startedAt == nil else { return }
         targetDepartureTime = newTime
+        rewardDeadline = newTime
     }
 
     // MARK: - Background / Foreground
@@ -269,6 +347,8 @@ final class TimerViewModel {
     private enum PKey: String {
         case legacyScheduleId     = "dew.timer.scheduleId"
         case targetDepartureTime  = "dew.timer.targetDepartureTime"
+        case rewardDeadline       = "dew.timer.rewardDeadline"
+        case finalFeedAwarded     = "dew.timer.finalFeedAwarded"
         case startedAt            = "dew.timer.startedAt"
         case departed             = "dew.timer.departed"
         case finalWaterLevel      = "dew.timer.finalWaterLevel"
@@ -280,6 +360,8 @@ final class TimerViewModel {
     private func saveState() {
         let ud = UserDefaults.standard
         ud.set(targetDepartureTime, forKey: PKey.targetDepartureTime.rawValue)
+        ud.set(rewardDeadline,      forKey: PKey.rewardDeadline.rawValue)
+        ud.set(finalBonusFeedAwarded, forKey: PKey.finalFeedAwarded.rawValue)
         ud.set(startedAt,          forKey: PKey.startedAt.rawValue)
         ud.set(departed,           forKey: PKey.departed.rawValue)
         ud.set(initialWaterLevel,  forKey: PKey.initialWaterLevel.rawValue)
@@ -296,6 +378,8 @@ final class TimerViewModel {
         if let savedTarget = ud.object(forKey: PKey.targetDepartureTime.rawValue) as? Date {
             targetDepartureTime = savedTarget
         }
+        // 1.1以前から動いているタイマーには無いので、出発時刻をそのまま使う。
+        rewardDeadline = ud.object(forKey: PKey.rewardDeadline.rawValue) as? Date ?? targetDepartureTime
 
         departed          = ud.bool(forKey: PKey.departed.rawValue)
         startedAt         = ud.object(forKey: PKey.startedAt.rawValue) as? Date
@@ -307,7 +391,7 @@ final class TimerViewModel {
             finalDelaySeconds = ud.integer(forKey: PKey.finalDelaySeconds.rawValue)
             departurePersisted = ud.bool(forKey: PKey.departurePersisted.rawValue)
             finalEarnedDrop = finalDelaySeconds == 0
-            finalBonusFeedAwarded = finalEarnedDrop
+            finalBonusFeedAwarded = ud.object(forKey: PKey.finalFeedAwarded.rawValue) as? Bool ?? finalEarnedDrop
         } else if startedAt != nil {
             now = .now
             startTicker()
@@ -318,6 +402,8 @@ final class TimerViewModel {
         [
             PKey.legacyScheduleId,
             .targetDepartureTime,
+            .rewardDeadline,
+            .finalFeedAwarded,
             .startedAt,
             .departed,
             .initialWaterLevel,
@@ -369,10 +455,11 @@ extension TimerViewModel {
     func liveActivityAttributes() -> DewTimerActivityAttributes? {
         guard let startedAt else { return nil }
 
+        // 属性はあとから変えられないので最初の時刻を入れ、延長後の時刻は状態で渡す。
         return DewTimerActivityAttributes(
             scheduleName: "DewTime",
             startedAt: startedAt,
-            targetDepartureTime: targetDepartureTime,
+            targetDepartureTime: rewardDeadline,
             segments: [],
             initialWaterLevel: initialWaterLevel
         )
@@ -397,7 +484,8 @@ extension TimerViewModel {
             waterLevel: waterLevel,
             status: status,
             phaseIndex: -1,
-            lastUpdatedAt: now
+            lastUpdatedAt: now,
+            extendedDepartureTime: isExtended ? targetDepartureTime : nil
         )
     }
 
@@ -438,7 +526,7 @@ extension TimerViewModel {
 
         guard let attributes = liveActivityAttributes() else { return }
         let state = liveActivityContentState(store: store)
-        Task {
+        enqueueLiveActivity {
             await DewTimerLiveActivityController.start(attributes: attributes, state: state)
         }
     }
@@ -463,7 +551,9 @@ extension TimerViewModel {
                 fishEmoji: fishEmoji,
                 speciesRawValue: species?.rawValue,
                 selectedSpeciesName: speciesName,
-                segments: []
+                segments: [],
+                rewardDeadline: rewardDeadline,
+                initialWaterLevel: initialWaterLevel
             )
         )
         WidgetCenter.shared.reloadTimelines(ofKind: SharedTimerWidgetState.widgetKind)
@@ -472,12 +562,21 @@ extension TimerViewModel {
     private func endLiveActivity(store: AppDataStore?, status: DewTimerActivityAttributes.TimerStatus) {
         let state = liveActivityContentState(store: store, status: status)
         lastLiveActivityUpdate = nil
-        Task {
-            if status == .departed {
+        let pours = status == .departed && finalEarnedDrop
+        enqueueLiveActivity {
+            if pours {
                 await DewTimerLiveActivityController.finishWithPour(state: state)
             } else {
                 await DewTimerLiveActivityController.end(state: state)
             }
+        }
+    }
+
+    private func enqueueLiveActivity(_ operation: @escaping @MainActor () async -> Void) {
+        let previous = liveActivityTask
+        liveActivityTask = Task {
+            await previous?.value
+            await operation()
         }
     }
 }

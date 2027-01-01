@@ -15,6 +15,15 @@ enum AppDataStoreError: LocalizedError {
 @Observable
 @MainActor
 final class AppDataStore {
+    /// 画面とショートカット（App Intents）で同じデータを使うための共有インスタンス。
+    static let shared: AppDataStore = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--screen-audit") { return AppDataStore(enableCloudSync: false) }
+        #endif
+        return AppDataStore()
+    }()
+
+    private var didLoadLocalCache = false
     var activeFishes: [ActiveFish] = []
     var collectedFishes: [CollectedFish] = []
     var careRecords: [FishCareRecord] = []
@@ -134,8 +143,14 @@ final class AppDataStore {
     }
 
     /// 起動直後に端末内キャッシュだけ読み込む（ネットワーク待ちなし）。
+    func loadLocalCacheIfNeeded() async {
+        guard !didLoadLocalCache else { return }
+        await loadLocalCache()
+    }
+
     func loadLocalCache() async {
         guard !isLoading else { return }
+        didLoadLocalCache = true
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
@@ -399,12 +414,24 @@ final class AppDataStore {
         await saveAll()
     }
 
-    func recordDeparture(earnedDrop: Bool) async {
-        let aquarium = aquarium()
-        if earnedDrop {
-            aquarium.totalDepartures += 1
-            aquarium.bonusFeedStock += 1
+    /// 遅刻の餌は1日1つまで。記録は earnedDrop = false・completedGrowth = true で表す。
+    func lateFeedAvailable(on date: Date = .now) -> Bool {
+        !careRecords.contains {
+            $0.isDepartureLog && !$0.earnedDrop && $0.bonusFeedAwarded
+                && Calendar.current.isDate($0.recordedAt, inSameDayAs: date)
         }
+    }
+
+    /// 時間どおりの出発回数（評価のお願いの判断に使う）。
+    var onTimeDepartureCount: Int {
+        careRecords.filter { $0.isDepartureLog && $0.earnedDrop }.count
+    }
+
+    func recordDeparture(earnedDrop: Bool) async {
+        let feedAwarded = earnedDrop || lateFeedAvailable()
+        let aquarium = aquarium()
+        if earnedDrop { aquarium.totalDepartures += 1 }
+        if feedAwarded { aquarium.bonusFeedStock += 1 }
         aquarium.updatedAt = .now
 
         careRecords.append(
@@ -413,21 +440,25 @@ final class AppDataStore {
                 departuresAfter: aquarium.totalDepartures,
                 earnedDrop: earnedDrop,
                 growthStage: .egg,
-                completedGrowth: earnedDrop
+                completedGrowth: feedAwarded
             )
         )
 
         await saveAll()
     }
 
-    func undoLastDeparture(earnedDrop: Bool) async {
-        guard let index = careRecords.lastIndex(where: { $0.isDepartureLog }) else { return }
-        careRecords.remove(at: index)
+    /// 直前の出発を取り消す。戻す分は記録そのものから決める。
+    func undoLastDeparture() async {
+        // 同期後は並びが新しい順になるため、位置ではなく日時で直前の記録を選ぶ。
+        guard let index = careRecords.indices
+            .filter({ careRecords[$0].isDepartureLog })
+            .max(by: { careRecords[$0].recordedAt < careRecords[$1].recordedAt }) else { return }
+        let record = careRecords.remove(at: index)
 
-        if earnedDrop {
+        if record.earnedDrop || record.bonusFeedAwarded {
             let aquarium = aquarium()
-            aquarium.totalDepartures = max(0, aquarium.totalDepartures - 1)
-            aquarium.bonusFeedStock = max(0, aquarium.bonusFeedStock - 1)
+            if record.earnedDrop { aquarium.totalDepartures = max(0, aquarium.totalDepartures - 1) }
+            if record.bonusFeedAwarded { aquarium.bonusFeedStock = max(0, aquarium.bonusFeedStock - 1) }
             aquarium.updatedAt = .now
         }
 

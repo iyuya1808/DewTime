@@ -1,6 +1,950 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "tutorial.step.usual_time.message" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻を決めておくと、スタートを押すだけで始められます。残り10・5・3・1分になると通知します。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your usual time, then just tap Start. You get a notification when 10, 5, 3 and 1 minutes are left."
+          }
+        }
+      }
+    },
+    "tutorial.step.usual_time.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻を覚えます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save your usual time"
+          }
+        }
+      }
+    },
+    "notification_settings.reminder_timing" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知らせる残り時間"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes left to alert"
+          }
+        }
+      }
+    },
+    "settings.reminder_summary" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@分前"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min before"
+          }
+        }
+      }
+    },
+    "usual.open_shortcuts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットを開く"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts"
+          }
+        }
+      }
+    },
+    "timer.was_leaving_at" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出る時刻は %@ でした"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You planned to leave at %@"
+          }
+        }
+      }
+    },
+    "intent.start_minutes.summary ${minutes}" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${minutes}分のタイマーを始める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start a ${minutes} minute timer"
+          }
+        }
+      }
+    },
+    "intent.start_minutes.parameter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分数"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes"
+          }
+        }
+      }
+    },
+    "intent.start_minutes.description" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決めた分数のあとに出発するタイマーを始めます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a timer that ends after the minutes you choose."
+          }
+        }
+      }
+    },
+    "intent.start_minutes.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分数を決めて始める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start timer for minutes"
+          }
+        }
+      }
+    },
+    "intent.start_usual.description" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの出る時刻までのタイマーを始めます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts a timer until your usual departure time."
+          }
+        }
+      }
+    },
+    "intent.start_usual.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻で始める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start usual timer"
+          }
+        }
+      }
+    },
+    "intent.already_running" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイマーはもう動いています"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A timer is already running"
+          }
+        }
+      }
+    },
+    "intent.too_far" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出る時刻まで2時間を超えるため、まだ始められません"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your departure is more than 2 hours away, so the timer can’t start yet"
+          }
+        }
+      }
+    },
+    "intent.usual_not_set" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に DewTime でいつもの時刻を決めてください"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your usual time in DewTime first"
+          }
+        }
+      }
+    },
+    "usual.automation.step3" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DewTime の「いつもの時刻で始める」を追加する"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add \"Start usual timer\" from DewTime"
+          }
+        }
+      }
+    },
+    "usual.automation.step2" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「アラーム」を選び、停止したときに、すぐ実行するようにする"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Alarm and set it to run immediately when stopped"
+          }
+        }
+      }
+    },
+    "usual.automation.step1" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットの「オートメーション」で＋を押す"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, open Automation and tap +"
+          }
+        }
+      }
+    },
+    "usual.automation.caption" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「ショートカット」アプリで一度だけ設定します。出る時刻の2時間前から使えます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set it up once in the Shortcuts app. Works up to 2 hours before you leave."
+          }
+        }
+      }
+    },
+    "usual.automation.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目覚ましを止めたら自動で始める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start when you stop your alarm"
+          }
+        }
+      }
+    },
+    "usual.remove" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻を消す"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove usual time"
+          }
+        }
+      }
+    },
+    "usual.save" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この時刻に決める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set this time"
+          }
+        }
+      }
+    },
+    "usual.weekdays" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出かける曜日"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days you leave"
+          }
+        }
+      }
+    },
+    "usual.morning.subtitle" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知を押すとタイマーが始まります"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the notification to start the timer"
+          }
+        }
+      }
+    },
+    "usual.morning" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支度を始める時刻に知らせる"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me to start getting ready"
+          }
+        }
+      }
+    },
+    "usual.summary" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に支度を始めて、%@ に出る"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get ready at %@, leave at %@"
+          }
+        }
+      }
+    },
+    "usual.lead" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支度を始める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start getting ready"
+          }
+        }
+      }
+    },
+    "usual.time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出る時刻"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave at"
+          }
+        }
+      }
+    },
+    "usual.not_set" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ決めていません"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set"
+          }
+        }
+      }
+    },
+    "usual.caption" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決めておくと、スタートを押すだけで始められます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set it once, then just tap Start"
+          }
+        }
+      }
+    },
+    "usual.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual time"
+          }
+        }
+      }
+    },
+    "push.morning.body" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に出るまで、あと%lld分。押すとタイマーが始まります"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You leave at %@, in %lld min. Tap to start the timer"
+          }
+        }
+      }
+    },
+    "push.morning.title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支度を始める時刻です"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time to get ready"
+          }
+        }
+      }
+    },
+    "notification_settings.open_settings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定アプリを開く"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "notification_settings.alarm.allow" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アラームを許可する"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow alarms"
+          }
+        }
+      }
+    },
+    "notification_settings.alarm.denied" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アラームが許可されていないため、通知で知らせます。iOSの設定アプリで許可できます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarms are not allowed, so you get a notification instead. You can allow them in the iOS Settings app."
+          }
+        }
+      }
+    },
+    "notification_settings.alarm.unsupported" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 26以降で使えます。今は出発時刻を通知で知らせます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires iOS 26 or later. You get a notification at departure instead."
+          }
+        }
+      }
+    },
+    "notification_settings.alarm.subtitle" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マナーモードや集中モードでも鳴ります"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rings even in silent mode or Focus"
+          }
+        }
+      }
+    },
+    "notification_settings.alarm" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発時刻にアラームを鳴らす"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ring an alarm at departure"
+          }
+        }
+      }
+    },
+    "timer.last_was_on_time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回は時間どおりでした"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were on time last time"
+          }
+        }
+      }
+    },
+    "timer.same_as_last" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回と同じ遅れです"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same delay as last time"
+          }
+        }
+      }
+    },
+    "timer.worse_than_last" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回より%lld分遅れました"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min later than last time"
+          }
+        }
+      }
+    },
+    "timer.better_than_last" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回より%lld分早く出られました"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min better than last time"
+          }
+        }
+      }
+    },
+    "timer.result_late_by" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@遅れで出発"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left %@ late"
+          }
+        }
+      }
+    },
+    "timer.late_feed_source" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遅れた日は1日1つ。水槽タブで使えます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One per day when late. Use it in the Aquarium tab"
+          }
+        }
+      }
+    },
+    "timer.late_feed_hint" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しずくはもらえませんが、餌を1つもらえます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Dew Drop, but you'll get 1 Feed"
+          }
+        }
+      }
+    },
+    "timer.reward_expired" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しずくの %@ は過ぎました"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dew Drop time %@ has passed"
+          }
+        }
+      }
+    },
+    "timer.reward_until" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しずくは %@ まで"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dew Drop until %@"
+          }
+        }
+      }
+    },
+    "timer.extend_a11y" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発を5分延ばす"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extend departure by 5 minutes"
+          }
+        }
+      }
+    },
+    "timer.extend" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5分"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+5 min"
+          }
+        }
+      }
+    },
+    "timer.usual_too_far" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの %@ は、2時間前から始められます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can start your usual %@ timer up to 2 hours ahead"
+          }
+        }
+      }
+    },
+    "timer.pick_time_use" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この時刻にする"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use this time"
+          }
+        }
+      }
+    },
+    "timer.pick_time_range" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今から2時間先まで選べます"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a time within the next 2 hours"
+          }
+        }
+      }
+    },
+    "timer.pick_time_title" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の出る時刻"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave today at"
+          }
+        }
+      }
+    },
+    "timer.pick_time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻を選ぶ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a time"
+          }
+        }
+      }
+    },
+    "timer.set_usual" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの時刻を決める"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set usual time"
+          }
+        }
+      }
+    },
+    "timer.usual_at" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual %@"
+          }
+        }
+      }
+    },
+    "timer.minutes_to_go" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと%lld分"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min to go"
+          }
+        }
+      }
+    },
+    "timer.leave_at" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に出る"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave at %@"
+          }
+        }
+      }
+    },
     "deletion.title" : {
       "localizations" : {
         "ja" : {
@@ -5949,18 +6893,17 @@
       }
     },
     "notification_settings.enable.subtitle" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn off to stop departure notifications"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフにすると出発通知を送りません"
+            "value" : "オフにすると通知を送りません"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off to stop notifications"
           }
         }
       }
@@ -6034,52 +6977,33 @@
       }
     },
     "notification_settings.reminder" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remind before departure"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出発前にリマインド"
+            "value" : "残り時間を通知で知らせる"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify me of the time left"
           }
         }
       }
     },
     "notification_settings.reminder.subtitle" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get another alert before departure time"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出発時刻の前にもう一度お知らせします"
+            "value" : "マナーモードでは振動になります"
           }
-        }
-      }
-    },
-    "notification_settings.reminder.timing" : {
-      "extractionState" : "stale",
-      "localizations" : {
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reminder timing"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リマインドのタイミング"
+            "value" : "Vibrates only in silent mode"
           }
         }
       }
@@ -6102,18 +7026,17 @@
       }
     },
     "notification_settings.section.caption" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schedules a departure notification when the timer starts"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タイマー開始時に出発通知を予約します"
+            "value" : "スタートすると、出発までの通知を予約します"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedules notifications when the timer starts"
           }
         }
       }
@@ -6408,18 +7331,17 @@
       }
     },
     "push.reminder.body" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld minutes until departure"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "出発まであと%lld分です"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min until departure"
           }
         }
       }
@@ -6917,23 +7839,6 @@
         }
       }
     },
-    "settings.reminder_before" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remind %lld min before"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld分前にリマインド"
-          }
-        }
-      }
-    },
     "settings.privacy_policy" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7207,18 +8112,17 @@
       }
     },
     "support.disclaimer" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ã»æ¬æ©è½ã¯éçºèã¸ã®ãå¯ä»ã»ããããã¨ãã¦ã®å¿æ´æ©è½ã§ãããã¢ããªåã®è¿½å æ©è½ãã¢ã³ã­ãã¯ããããã®ã§ã¯ããã¾ããã\nã»ãæ¯æãã«ã¯App Storeã«ç»é²ãããæ±ºæ¸æ¹æ³ãé©ç¨ããã¾ãã\nã»ä¸åº¦è³¼å¥ãããå¿æ´ã®ã­ã£ã³ã»ã«ãè¿éã¯ããããã­ã¾ãã®ã§ãäºæ¿ãã ããã"
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ã»æ¬æ©è½ã¯éçºèã¸ã®ãå¯ä»ã»ããããã¨ãã¦ã®å¿æ´æ©è½ã§ãããã¢ããªåã®è¿½å æ©è½ãã¢ã³ã­ãã¯ããããã®ã§ã¯ããã¾ããã\nã»ãæ¯æãã«ã¯App Storeã«ç»é²ãããæ±ºæ¸æ¹æ³ãé©ç¨ããã¾ãã\nã»ä¸åº¦è³¼å¥ãããå¿æ´ã®ã­ã£ã³ã»ã«ãè¿éã¯ããããã­ã¾ãã®ã§ãäºæ¿ãã ããã"
+            "value" : "・本機能は開発者への「寄付・チップ」としての応援機能であり、アプリ内の追加機能がアンロックされるものではありません。\n・お支払いにはApp Storeに登録された決済方法が適用されます。\n・一度購入された応援のキャンセルや返金はいたしかねますのでご了承ください。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "• This is a tip to support the developer. It does not unlock extra features in the app.\n• Payment is charged to the method registered with the App Store.\n• Tips cannot be cancelled or refunded by the developer after purchase."
           }
         }
       }
@@ -8346,18 +9250,17 @@
       }
     },
     "tutorial.step.rewards.message" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On-time departures earn \"Dew Drop +1\" and \"Feed +1\". Dew Drops grow your aquarium; feed attracts fish in the Aquarium tab. No rewards if you're late."
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オンタイム出発で「しずく +1」と「餌 +1」を獲得できます。しずくは水槽の成長に、餌は水槽タブで魚を呼び寄せるのに使います。遅刻すると報酬はありません。"
+            "value" : "時間どおりに出ると「しずく +1」と「餌 +1」がもらえます。しずくで水槽が育ち、餌で魚が増えます。遅れた日は、餌だけを1日1つもらえます。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave on time to earn \"Dew Drop +1\" and \"Feed +1\". Dew Drops grow your aquarium and Feed brings new fish. When you are late, you still get 1 Feed per day."
           }
         }
       }
@@ -8414,18 +9317,17 @@
       }
     },
     "tutorial.step.timer_water.message" : {
-      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swipe the tank to set time until departure. More water means more time; steady prep keeps water in the tank."
-          }
-        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タンクをスワイプして出発までの時間を設定します。水が多いほど余裕があり、準備が順調なほど水が残ります。"
+            "value" : "タンクをスワイプして、出るまでの時間を決めます。時間がたつと水が減るので、残りがひと目でわかります。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe the tank to set the time until you leave. The water drops as time passes, so you can see what is left at a glance."
           }
         }
       }

@@ -84,7 +84,7 @@ struct DewTimeTests {
     }
 
     @MainActor
-    @Test func recordDepartureSkipsRewardsWhenDelayed() async throws {
+    @Test func recordDepartureGivesOnlyFeedWhenDelayed() async throws {
         resetLocalTestState()
         defer { resetLocalTestState() }
 
@@ -96,7 +96,7 @@ struct DewTimeTests {
         await store.recordDeparture(earnedDrop: false)
 
         #expect(store.aquarium().totalDepartures == 5)
-        #expect(store.aquarium().bonusFeedStock == 1)
+        #expect(store.aquarium().bonusFeedStock == 2)
     }
 
     @MainActor
@@ -827,7 +827,7 @@ struct DewTimeTests {
         #expect(store.aquariums.first?.totalDepartures == 17)
     }
 
-    private func resetLocalTestState() {
+    func resetLocalTestState() {
         for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("dewtime_account_cache_") {
             UserDefaults.standard.removeObject(forKey: key)
         }
@@ -841,6 +841,12 @@ struct DewTimeTests {
             "dew.timer.initialWaterLevel",
             "dew.timer.departurePersisted",
             "dew.timer.selectedSpecies",
+            "dew.timer.rewardDeadline",
+            "dew.timer.finalFeedAwarded",
+            "dew.timer.lastDelaySeconds",
+            "dew.preferences.reminderMinutes",
+            "dew.preferences.departureReminderMinutes",
+            "dew.preferences.usualDepartureMinutes",
             "local_active_fishes",
             "local_collected_fishes",
             "local_care_records",

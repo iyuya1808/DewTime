@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct DewTimeApp: App {
@@ -8,13 +9,10 @@ struct DewTimeApp: App {
 
     init() {
         CloudBackendConfiguration.configure()
-        #if DEBUG
-        _dataStore = State(initialValue: AppDataStore(enableCloudSync: ProcessInfo.processInfo.arguments.contains("--screen-audit") ? false : nil))
-        #else
-        _dataStore = State(initialValue: AppDataStore())
-        #endif
+        _dataStore = State(initialValue: AppDataStore.shared)
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
-    @State private var deepLinkRouter = QuickTimerDeepLinkRouter()
+    @State private var deepLinkRouter = QuickTimerDeepLinkRouter.shared
     @State private var isDataReady = false
     @State private var isShellReady = false
     @State private var showLaunchOverlay = true
@@ -96,8 +94,9 @@ struct DewTimeApp: App {
             return
         }
         #endif
-        await dataStore.loadLocalCache()
+        await dataStore.loadLocalCacheIfNeeded()
         isDataReady = true
+        NotificationScheduler.rescheduleMorningReminders()
         connectivity.start { await dataStore.syncFromCloud() }
         Task {
             await dataStore.syncFromCloud()
