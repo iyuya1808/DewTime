@@ -1,0 +1,26 @@
+How many minutes until you need to leave?
+DewTime shows you with a tank of slowly draining water. No clock math while you get dressed and pack your bag.
+
+COUNTDOWN ALERTS
+Notifications tell you how much time is left. Choose from 30, 15, 10, 5, 3 and 1 minutes before you leave.
+In silent mode, these become vibrations.
+
+AN ALARM WHEN IT'S TIME TO GO
+At your departure time an alarm rings, even in silent mode or a Focus.
+The alarm needs iOS 26 or later. On earlier versions you get a notification.
+
+JUST PRESS START
+Save the time you usually leave, then press Start each morning. You can pick a different time for today only.
+• A reminder when it's time to get ready, on the days you choose
+• Start automatically when you stop your wake-up alarm (set up in the Shortcuts app)
+• Start with one tap from a Home Screen widget
+
+SEE THE TIME AS WATER
+The water level shows how much time is left, on the Lock Screen and in the Dynamic Island too. Running behind? Add 5 minutes.
+
+LEAVE ON TIME, GROW AN AQUARIUM
+Leave on time to earn a Dew Drop and Feed. Dew Drops make your aquarium bigger, and Feed brings new fish.
+Late days still earn 1 Feed, and you can see how late you were compared with last time.
+
+Every feature is free, with no ads. The only in-app purchases are optional tips that support development.
+Available in English and Japanese.

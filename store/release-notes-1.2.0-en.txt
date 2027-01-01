@@ -1,0 +1,16 @@
+Ver 1.2.0
+NEW
+• More countdown alerts: get notified at 10, 5, 3 and 1 minutes (you choose which)
+• An alarm at your departure time that rings even in silent mode (iOS 26 or later)
+• Save your usual departure time and just press Start in the morning
+• A reminder when it's time to get ready, plus automatic start with Shortcuts
+• Add 5 minutes when you need them. Dew Drops still go by the time you first set
+• Earn 1 Feed even on days you leave late
+
+IMPROVED
+• Choose a departure time up to 2 hours ahead
+• See how late you were and how it compares with last time
+• Better layout with larger text
+
+FIXED
+• Starting from the widget could use a different length than the one you tapped
